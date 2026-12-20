@@ -6019,7 +6019,7 @@ html,body{overflow-x:clip;max-width:100vw}
           return;
         }
         tb.innerHTML = list.map(function (inv) {
-          var acts = '<button class="mini-btn" data-act="ver-completa" data-num="' + inv.numero + '">Ver completa</button> <button class="mini-btn" data-act="vista-previa" data-num="' + inv.numero + '">Vista previa</button> <button class="mini-btn" data-act="reimprimir" data-num="' + inv.numero + '">Reimprimir</button>';
+          var acts = '<button class="mini-btn" data-act="ver-completa" data-num="' + inv.numero + '">Ver completa</button> <button class="mini-btn" data-act="vista-previa" data-num="' + inv.numero + '">Vista previa</button> <button class="mini-btn" data-act="imprimir" data-num="' + inv.numero + '">Imprimir</button> <button class="mini-btn danger" data-act="borrar" data-num="' + inv.numero + '">Borrar</button>';
           if (inv.estado === "EMITIDA" && invSaldo(inv) > 0) {
             acts += ' <button class="mini-btn" data-act="pago" data-num="' + inv.numero + '">💵 Registrar pago</button>';
           }
@@ -6048,7 +6048,8 @@ html,body{overflow-x:clip;max-width:100vw}
             if (act === "ver") openInvoice(num);
             if (act === "ver-completa") abrirDocumento("factura", num, "completa");
             if (act === "vista-previa") abrirDocumento("factura", num, "previa");
-            if (act === "reimprimir") abrirDocumento("factura", num, "elegir");
+            if (act === "reimprimir" || act === "imprimir") abrirDocumento("factura", num, "elegir");
+            if (act === "borrar") borrarFacturaWeb(inv);
             if (act === "pago") openPayModal(inv);
             if (act === "anular") { openInvoice(num); setTimeout(function () { var f = $("anul-form"); if (f) f.classList.add("open"); }, 30); }
           });
@@ -11088,14 +11089,90 @@ html,body{overflow-x:clip;max-width:100vw}
             "</tbody></table></div>" : '<p style="color:var(--muted);margin:14px 0 0;">Todavía no hay pagos registrados contra esta factura.</p>') +
           "</div></div>";
       }
+
+      /* ===== v22: borrar factura no emitida a la DGII =====
+         Regla de Heuris: «opción de borrar si no se emite a la
+         dgii». Sin envío no hay consumo: al borrar, el número
+         e-NCF queda libre y la próxima factura lo reutiliza.
+         Aceptada por la DGII no se borra: se revierte con E34. */
+      function facturaEmitidaDgii(inv) {
+        return !!(inv && (inv.dgiiAceptada || inv.codigoSeguridad));
+      }
+      function cerrarPanelBorrar() {
+        var o = document.getElementById("borrar-overlay");
+        if (o) o.remove();
+      }
+      function borrarFacturaWeb(inv) {
+        cerrarPanelBorrar();
+        var aceptada = facturaEmitidaDgii(inv);
+        var o = document.createElement("div");
+        o.id = "borrar-overlay";
+        o.setAttribute("role", "dialog");
+        o.setAttribute("aria-modal", "true");
+        o.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(6,58,71,.45);display:flex;align-items:center;justify-content:center;padding:18px;";
+        var titulo = aceptada ? "Esta factura no se puede borrar" : "¿Borrar esta factura?";
+        var cuerpo = aceptada
+          ? "<p>La factura <b>#" + padNum(inv.numero) + " (" + esc(inv.ncf) + ")</b> ya fue <b>aceptada por la DGII</b>, así que no se puede borrar.</p>" +
+            "<p>Para revertirla se crea una <b>nota de crédito E34</b> que la referencia. La factura queda en el historial, como manda la DGII.</p>"
+          : "<p>Vas a borrar la factura <b>#" + padNum(inv.numero) + " (" + esc(inv.ncf) + ")</b> de <b>" + esc(inv.cliente.nombre) + "</b> por <b>" + money(invTotal(inv)) + "</b>.</p>" +
+            "<p>Como <b>no se emitió a la DGII</b>, se puede borrar. El número <b>" + esc(inv.ncf) + "</b> queda libre: la próxima factura lo reutiliza (sin envío no hay consumo).</p>" +
+            "<p>Esto no se puede deshacer.</p>";
+        var botones = aceptada
+          ? '<button class="btn primary" type="button" id="borrar-e34">Crear nota de crédito E34</button>' +
+            '<button class="btn" type="button" id="borrar-cancelar">Volver</button>'
+          : '<button class="btn danger" type="button" id="borrar-confirmar" style="background:#c92a2a;border-color:#c92a2a;color:#fff;">Sí, borrar la factura</button>' +
+            '<button class="btn" type="button" id="borrar-cancelar">Cancelar</button>';
+        o.innerHTML = '<div style="background:#fff;border-radius:24px;max-width:520px;width:100%;padding:26px 28px;box-shadow:0 24px 60px rgba(6,58,71,.35);color:#1c2733;">' +
+          '<h3 style="margin:0 0 12px;font-size:20px;color:#063a47;">' + titulo + "</h3>" +
+          '<div style="font-size:15px;line-height:1.55;">' + cuerpo + "</div>" +
+          '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;">' + botones + "</div></div>";
+        document.body.appendChild(o);
+        o.addEventListener("click", function (e) { if (e.target === o) cerrarPanelBorrar(); });
+        document.getElementById("borrar-cancelar").addEventListener("click", cerrarPanelBorrar);
+        var bE34 = document.getElementById("borrar-e34");
+        if (bE34) bE34.addEventListener("click", function () {
+          cerrarPanelBorrar();
+          showPage("notas");
+          setTimeout(function () {
+            var sel = document.getElementById("nota-factura-sel");
+            if (sel) {
+              for (var i = 0; i < sel.options.length; i++) {
+                if (sel.options[i].value === String(inv.numero)) { sel.value = String(inv.numero); sel.dispatchEvent(new Event("change")); break; }
+              }
+            }
+          }, 80);
+        });
+        var bConf = document.getElementById("borrar-confirmar");
+        if (bConf) bConf.addEventListener("click", function () {
+          /* Reponer inventario que la factura descontó. */
+          (inv.lineas || []).forEach(function (l) {
+            if (l.codigo && l.cantidad) ajustarStockPorCodigo(l.codigo, Math.abs(l.cantidad), "Borrar factura #" + padNum(inv.numero) + " (no emitida a DGII)");
+          });
+          S.facturas = S.facturas.filter(function (f) { return f.numero !== inv.numero; });
+          /* Liberar el número: próximo e-NCF = menor libre del tipo. */
+          var usados = {};
+          S.facturas.forEach(function (f) { if (f.tipo === inv.tipo) usados[parseInt(String(f.ncf).slice(3), 10)] = true; });
+          (S.notas || []).forEach(function (n) { if (n.tipo === inv.tipo) usados[parseInt(String(n.ncf).slice(3), 10)] = true; });
+          var libre = 1; while (usados[libre]) libre++;
+          S.seqEcf[inv.tipo] = libre;
+          if (S.facturaSel === inv.numero) S.facturaSel = null;
+          auditar("Factura borrada", "#" + padNum(inv.numero) + " " + inv.ncf + " · no emitida a DGII · número liberado");
+          guardarEspacio();
+          cerrarPanelBorrar();
+          showPage("facturas");
+          refreshSeqLabels();
+        });
+      }
       function imprimirDocumento(doc, esReimpresion) {
         if (doc.tipo === "factura") {
           var f = facturaPorNumero(doc.id);
           if (f) {
             var antesNcf = f.ncf, antesEstado = f.estado, antesSeq = nextEcf(f.tipo);
-            downloadPdf(f);
+            if (S.docView && S.docView.modo === "elegir") { S.docView.modo = "previa"; renderDocumento(); }
+            document.body.classList.add("imprimiendo-doc");
+            setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove("imprimiendo-doc"); }, 600); }, 60);
             v18Msg("doc-msg", true, (esReimpresion ? "Copia reimpresa de la factura #" + padNum(f.numero) : "Factura #" + padNum(f.numero) + " lista para imprimir") +
-              " (PDF descargado). e-NCF " + antesNcf + " y estado " + antesEstado + " sin cambios; próximo e-NCF sigue " + antesSeq + ". Reimprimir no consume e-NCF ni reemite a la DGII.");
+              ". e-NCF " + antesNcf + " y estado " + antesEstado + " sin cambios; próximo e-NCF sigue " + antesSeq + ". Reimprimir no consume e-NCF ni reemite a la DGII.");
             return;
           }
         }
@@ -11131,6 +11208,7 @@ html,body{overflow-x:clip;max-width:100vw}
           '<span class="zoom-val" id="doc-zoom-val">100%</span>' +
           '<button class="btn small" type="button" id="doc-zoom-mas" aria-label="Acercar">+</button>' +
           '<button class="btn small" type="button" id="doc-zoom-ajustar">Ajustar</button></span>' +
+          '<button class="btn" type="button" id="doc-pdf">Guardar PDF</button>' +
           '<button class="btn primary" type="button" id="doc-imprimir">Imprimir</button>';
         if (doc.modo === "elegir") {
           choice.innerHTML = '<div class="doc-choice"><h3>¿Cómo quieres imprimir ' + esc(docTitulo(doc)) + '?</h3>' +
@@ -11161,6 +11239,7 @@ html,body{overflow-x:clip;max-width:100vw}
         $("doc-modo-previa").addEventListener("click", function () { doc.modo = "previa"; renderDocumento(); });
         $("doc-reimprimir").addEventListener("click", function () { doc.modo = "elegir"; renderDocumento(); window.scrollTo({ top: 0 }); });
         $("doc-imprimir").addEventListener("click", function () { imprimirDocumento(doc, false); });
+        var bPdf = $("doc-pdf"); if (bPdf) bPdf.addEventListener("click", function () { if (doc.tipo === "factura") { var f = facturaPorNumero(doc.id); if (f) downloadPdf(f); } });
         $("doc-zoom-menos").addEventListener("click", function () { doc.zoom = Math.max(0.35, round2((doc.zoom || 1) - 0.15)); aplicarZoom(); });
         $("doc-zoom-mas").addEventListener("click", function () { doc.zoom = Math.min(2, round2((doc.zoom || 1) + 0.15)); aplicarZoom(); });
         $("doc-zoom-ajustar").addEventListener("click", function () { doc.zoom = null; aplicarZoom(); });
@@ -11823,5 +11902,45 @@ document.addEventListener("click",function(e){
   else iniciar();
 })();
 </script>
+
+<!-- ===== HST v22: facturas que se ven, se imprimen y se borran =====
+     Causa raíz: la columna Acciones quedaba fuera de pantalla a
+     zoom 125/150% y @media print ocultaba toda la app (hoja en
+     blanco). Ahora: filas-tarjeta según ancho, botones siempre
+     visibles e impresión real de la hoja completa. -->
+<meta name="hst-facturas" content="facturas-ver-imprimir-borrar-v22" />
+<style id="hst-facturas-v22">
+  [data-page="facturas"] .row-actions{justify-content:flex-start;flex-wrap:wrap;gap:6px}
+  [data-page="facturas"] .mini-btn{white-space:nowrap}
+  .ribbon{overflow-x:visible}
+  .ribbon-inner{flex-wrap:wrap;min-width:0}
+  @media (max-width:1500px){
+    [data-page="facturas"] table.qb-table thead{display:none}
+    [data-page="facturas"] table.qb-table,
+    [data-page="facturas"] table.qb-table tbody{display:block;width:100%}
+    [data-page="facturas"] table.qb-table tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;
+      padding:14px 16px;border-bottom:1px solid var(--line-soft,#e3ecee)}
+    [data-page="facturas"] table.qb-table td{display:block;border-bottom:none;padding:4px 0;min-width:0}
+    [data-page="facturas"] table.qb-table td::before{content:attr(data-l);display:block;
+      font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#6b7c85);font-weight:700}
+    [data-page="facturas"] table.qb-table td[data-l="Acciones"]{grid-column:1/-1;padding-top:10px}
+    [data-page="facturas"] table.qb-table td[data-l="Acciones"]::before{content:none}
+    [data-page="facturas"] table.qb-table td.r{text-align:left}
+    [data-page="facturas"] .empty-row td{grid-column:1/-1}
+    [data-page="facturas"] .empty-row td::before{content:none}
+  }
+  @media print{
+    #view-auth,#view-wizard,.sidenav,.dgii-bar,.page-head,.doc-toolbar,
+    #doc-choice,#doc-extra,#doc-msg,.ribbon,#borrar-overlay{display:none!important}
+    #view-app{display:block!important}
+    [data-page]:not([data-page="documento"]){display:none!important}
+    [data-page="documento"]{display:block!important}
+    .app-shell,main{display:block!important;margin:0!important;padding:0!important}
+    .doc-scroll{overflow:visible!important;padding:0!important}
+    #doc-sheet{zoom:1!important;width:8.5in!important;max-width:none!important;
+      min-height:11in;box-shadow:none!important;border-radius:0!important;margin:0 auto!important}
+    body{background:#fff!important}
+  }
+</style>
 </body>
 </html>
