@@ -1784,6 +1784,20 @@ html,body{overflow-x:clip;max-width:100vw}
             <p class="msg" id="cambio-msg"></p>
           </form>
 
+          <form class="auth-form is-hidden" id="form-invitacion" autocomplete="off" style="margin-top:18px;">
+            <div class="field">
+              <label for="inv-usuario">Tu usuario</label>
+              <input id="inv-usuario" type="text" readonly autocomplete="username" />
+            </div>
+            <div class="field">
+              <label for="inv-pass">Clave provisional</label>
+              <input id="inv-pass" type="password" placeholder="La clave provisional que te dio el administrador" autocomplete="current-password" />
+              <span class="hint">Entra con la clave provisional que te pasaron aparte. Al entrar, el programa te pedirá cambiarla por la tuya y configurar tu empresa desde cero, en un espacio totalmente vacío.</span>
+            </div>
+            <button class="btn primary block" type="submit" id="inv-btn">Aceptar invitación y entrar</button>
+            <p class="msg" id="invitacion-msg"></p>
+          </form>
+
           <p class="auth-note">Modo demostración (DGII Pruebas · Sin envío): es una puerta en la página con los datos guardados en el almacenamiento local de este navegador, no seguridad de servidor. No uses aquí claves que uses en otros lugares.</p>
         </div>
       </div>
@@ -3587,7 +3601,7 @@ html,body{overflow-x:clip;max-width:100vw}
                   <form id="adm-crear" autocomplete="off" style="display:grid;gap:12px;">
                     <div class="field"><label for="adm-nombre">Nombre</label><input id="adm-nombre" type="text" placeholder="Nombre de la persona" /></div>
                     <div class="field"><label for="adm-usuario">Usuario</label><input id="adm-usuario" type="text" placeholder="Usuario para entrar" /></div>
-                    <div class="field"><label for="adm-clave">Clave provisional</label><input id="adm-clave" type="text" placeholder="La clave que le vas a dar por ahora" /><span class="hint">Al entrar con esta clave, el programa le pedirá cambiarla por la suya antes de usarlo.</span></div>
+                    <div class="field"><label for="adm-clave">Clave provisional</label><input id="adm-clave" type="text" placeholder="La clave que le vas a dar por ahora" /><span class="hint">Al entrar con esta clave, el programa le pedirá cambiarla por la suya antes de usarlo. La clave nunca va dentro del enlace: pásala aparte.</span><button class="btn small" type="button" id="adm-generar-clave" style="justify-self:start;">Generar clave fuerte</button></div>
                     <div class="field"><label for="adm-rol">Rol</label>
                       <select id="adm-rol">
                         <option value="completo">Usuario completo</option>
@@ -3595,9 +3609,18 @@ html,body{overflow-x:clip;max-width:100vw}
                       </select>
                       <span class="hint">Hay un solo administrador: tú. Los demás perfiles son usuario completo o solo ver.</span>
                     </div>
-                    <button class="btn primary" type="submit">Crear perfil</button>
+                    <button class="btn primary" type="submit">Crear perfil y generar enlace de invitación</button>
                     <p class="msg" id="adm-crear-msg"></p>
                   </form>
+                  <div id="adm-invitacion" class="is-hidden" style="margin-top:16px;border:1px solid var(--line,#d8e6ea);border-radius:16px;padding:14px;display:grid;gap:10px;background:#f4fafb;">
+                    <b id="adm-inv-titulo">Enlace de invitación</b>
+                    <p class="msg" id="adm-inv-clave" style="margin:0;"></p>
+                    <div class="field"><label for="adm-inv-link">Enlace propio para este cliente (vence en 7 días)</label><textarea id="adm-inv-link" rows="3" readonly style="word-break:break-all;"></textarea></div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small primary" type="button" id="adm-inv-copiar">Copiar enlace</button><button class="btn small" type="button" id="adm-inv-copiar-wa">Copiar texto para WhatsApp</button></div>
+                    <div class="field"><label for="adm-inv-wa">Texto listo para WhatsApp (sin la clave: pásala aparte)</label><textarea id="adm-inv-wa" rows="5" readonly></textarea></div>
+                    <p class="msg" id="adm-inv-msg" style="margin:0;"></p>
+                    <p style="font-size:13px;color:var(--muted);margin:0;">Límite honesto: como todavía no hay servidor, no puedes revocar a distancia una invitación ya enviada ni ver los datos del cliente. El enlace vence solo en 7 días y la clave provisional va aparte, nunca dentro del enlace.</p>
+                  </div>
                 </div>
               </div>
 
@@ -5113,6 +5136,62 @@ html,body{overflow-x:clip;max-width:100vw}
         });
       }
 
+      /* ----- Enlace de invitación por usuario (sin servidor) -----
+         El fragmento # lleva nombre, usuario, rol, vencimiento y SOLO
+         el hash con sal de la clave provisional; la clave en texto
+         plano nunca va en el enlace, Heuris la pasa aparte. */
+      var INVITACION = null;
+      function b64urlCodificar(texto) {
+        var bytes = new TextEncoder().encode(texto), bin = "";
+        bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+      function b64urlDecodificar(dato) {
+        var b64 = String(dato || "").replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        var bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+      function generarClaveFuerte() {
+        var abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+        var bytes = new Uint8Array(14);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+        else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+        return Array.prototype.map.call(bytes, function (b) { return abc[b % abc.length]; }).join("");
+      }
+      function crearEnlaceInvitacion(u) {
+        var vence = Date.now() + 7 * 24 * 60 * 60 * 1000;
+        var datos = { v: 1, id: u.id, nombre: u.nombre, usuario: u.usuario, rol: u.rol,
+          sal: u.sal, hash: u.hash, metodo: u.metodo, vence: vence };
+        var base = window.location.href.split("#")[0];
+        return { enlace: base + "#invitacion=" + b64urlCodificar(JSON.stringify(datos)), vence: vence };
+      }
+      function copiarTexto(texto, caja) {
+        function listo() { var m = $("adm-inv-msg"); if (m) { m.className = "msg good"; m.textContent = "Copiado. Ya puedes pegarlo donde quieras."; } }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(texto).then(listo).catch(function () { if (caja) { caja.focus(); caja.select(); } });
+        } else if (caja) {
+          caja.focus(); caja.select();
+          try { document.execCommand("copy"); listo(); } catch (e) {}
+        }
+      }
+      function mostrarInvitacion(u, clavePlana) {
+        var inv = crearEnlaceInvitacion(u);
+        var caja = $("adm-invitacion"); if (!caja) return;
+        caja.classList.remove("is-hidden");
+        $("adm-inv-titulo").textContent = "Enlace de invitación para " + u.nombre;
+        $("adm-inv-clave").className = "msg good";
+        $("adm-inv-clave").textContent = clavePlana
+          ? "Clave provisional (cópiala ahora y pásala aparte; no se guarda y no va en el enlace): " + clavePlana
+          : "Usa la clave provisional que ya le diste a " + u.nombre + " (no se puede recuperar) y pásala aparte; nunca va en el enlace.";
+        $("adm-inv-link").value = inv.enlace;
+        $("adm-inv-wa").value = "Hola " + u.nombre + ", te invito a HST, mi sistema de facturación. Abre tu enlace personal, entra con tu usuario " + u.usuario + " y la clave provisional que te paso aparte, cambia tu clave y configura tu empresa desde cero: " + inv.enlace + " (el enlace vence en 7 días).";
+        $("adm-inv-msg").textContent = "";
+        auditar("Enlace de invitación creado", u.nombre + " (" + u.usuario + ") · vence " + new Date(inv.vence).toISOString());
+        caja.scrollIntoView({ block: "nearest" });
+      }
+
       /* ----- Espacio de prueba separado por perfil ----- */
       function resetEstado() {
         Object.keys(S).forEach(function (k) { delete S[k]; });
@@ -5253,6 +5332,7 @@ html,body{overflow-x:clip;max-width:100vw}
         $("form-admin").classList.toggle("is-hidden", hayAdmin);
         $("form-login").classList.toggle("is-hidden", !hayAdmin);
         $("form-cambio").classList.add("is-hidden");
+        $("form-invitacion").classList.add("is-hidden");
         $("auth-title").textContent = hayAdmin ? "Iniciar sesión" : "Crea tu cuenta de administrador";
         $("auth-sub").textContent = hayAdmin
           ? "Entra con tu usuario y tu clave. Sin sesión no se ven las secciones."
@@ -5262,7 +5342,8 @@ html,body{overflow-x:clip;max-width:100vw}
       function entrarConSesion(usuario) {
         SESION = usuario;
         cargarEspacio(usuario);
-        if (S.empresa) enterApp(); else startWizard();
+        if (usuario.empresaPorConfigurar && usuario.rol !== "solo-ver") startWizard();
+        else if (S.empresa) enterApp(); else startWizard();
       }
       $("form-admin").addEventListener("submit", function (e) {
         e.preventDefault();
@@ -5341,6 +5422,88 @@ html,body{overflow-x:clip;max-width:100vw}
         });
       });
       $("c-cancel").addEventListener("click", function () { mostrarAcceso(); });
+      function procesarInvitacion() {
+        var m = /#invitacion=([A-Za-z0-9_-]+)/.exec(window.location.hash || "");
+        if (!m) return false;
+        var datos = null;
+        try { datos = JSON.parse(b64urlDecodificar(m[1])); } catch (e) { datos = null; }
+        $("form-admin").classList.add("is-hidden");
+        $("form-login").classList.add("is-hidden");
+        $("form-cambio").classList.add("is-hidden");
+        $("form-invitacion").classList.remove("is-hidden");
+        var msg = $("invitacion-msg");
+        if (!datos || datos.v !== 1 || !datos.id || !datos.nombre || !datos.usuario || !datos.sal || !datos.hash || !datos.vence) {
+          $("auth-title").textContent = "Invitación no válida";
+          $("auth-sub").textContent = "Este enlace de invitación no se pudo leer. Pide al administrador que te genere uno nuevo.";
+          $("inv-btn").disabled = true; $("inv-pass").disabled = true;
+          return true;
+        }
+        datos.rol = datos.rol === "solo-ver" ? "solo-ver" : "completo";
+        $("inv-usuario").value = datos.usuario;
+        if (Date.now() > datos.vence) {
+          $("auth-title").textContent = "Invitación vencida";
+          $("auth-sub").textContent = "Hola, " + datos.nombre + ". Este enlace venció (dura 7 días). Pide al administrador que te genere uno nuevo.";
+          msg.className = "msg bad"; msg.textContent = "Invitación vencida: no se creó ningún perfil en este dispositivo.";
+          $("inv-btn").disabled = true; $("inv-pass").disabled = true;
+          return true;
+        }
+        var store = authStore();
+        var mismo = store.usuarios.filter(function (u) { return u.id === datos.id; })[0];
+        if (mismo) {
+          $("auth-title").textContent = "Invitación ya aceptada";
+          $("auth-sub").textContent = "Hola, " + mismo.nombre + ". Tu perfil ya está en este dispositivo: entra con tu usuario y tu clave.";
+          $("form-invitacion").classList.add("is-hidden");
+          $("form-login").classList.remove("is-hidden");
+          $("l-usuario").value = mismo.usuario;
+          return true;
+        }
+        var choque = store.usuarios.filter(function (u) { return normUsuario(u.usuario) === normUsuario(datos.usuario); })[0];
+        if (choque) {
+          $("auth-title").textContent = "Usuario ya existe aquí";
+          $("auth-sub").textContent = "En este dispositivo ya hay un perfil con el usuario " + datos.usuario + ". Pide al administrador un usuario distinto.";
+          $("inv-btn").disabled = true; $("inv-pass").disabled = true;
+          return true;
+        }
+        INVITACION = datos;
+        $("auth-title").textContent = "Bienvenido a HST, " + datos.nombre;
+        $("auth-sub").textContent = "El administrador te creó tu perfil. Entra con la clave provisional que te dio aparte; luego pondrás tu clave propia y configurarás tu empresa desde cero, en tu espacio totalmente vacío.";
+        setTimeout(function () { $("inv-pass").focus(); }, 50);
+        return true;
+      }
+      $("form-invitacion").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var msg = $("invitacion-msg");
+        if (!INVITACION) return;
+        if (Date.now() > INVITACION.vence) {
+          msg.className = "msg bad"; msg.textContent = "Invitación vencida: pide al administrador un enlace nuevo.";
+          $("inv-btn").disabled = true; return;
+        }
+        var pass = $("inv-pass").value;
+        verificarClave(pass, INVITACION).then(function (ok) {
+          if (!ok) {
+            msg.className = "msg bad";
+            msg.textContent = "Clave provisional incorrecta. Revisa la que te dio el administrador.";
+            return;
+          }
+          var nuevo = { id: INVITACION.id, nombre: INVITACION.nombre, usuario: INVITACION.usuario,
+            rol: INVITACION.rol, activo: true, provisional: true, empresaPorConfigurar: true,
+            sal: INVITACION.sal, hash: INVITACION.hash, metodo: INVITACION.metodo,
+            creado: new Date().toISOString(), ultimoAcceso: "" };
+          var store = authStore();
+          store.usuarios.push(nuevo);
+          guardarAuth(store);
+          auditar("Invitación aceptada", nuevo.nombre + " (" + nuevo.usuario + ") · espacio nuevo vacío");
+          INVITACION = null;
+          $("inv-pass").value = "";
+          try { history.replaceState(null, "", window.location.href.split("#")[0]); } catch (err) {}
+          PENDIENTE_CAMBIO = nuevo;
+          $("form-invitacion").classList.add("is-hidden");
+          $("form-cambio").classList.remove("is-hidden");
+          $("auth-title").textContent = "Cambia tu clave provisional";
+          $("auth-sub").textContent = "Hola, " + nuevo.nombre + ". Pon tu clave propia y luego configura tu empresa desde cero.";
+          $("c-pass").focus();
+        });
+      });
       function logout() {
         capturarBorradorFactura();
         guardarEspacio();
@@ -5403,6 +5566,12 @@ html,body{overflow-x:clip;max-width:100vw}
           telefono: $("w-telefono").value.trim(),
           correo: $("w-correo").value.trim() || ""
         };
+        if (SESION && SESION.empresaPorConfigurar) {
+          SESION.empresaPorConfigurar = false;
+          var storeW = authStore();
+          var yoW = storeW.usuarios.filter(function (u) { return u.id === SESION.id; })[0];
+          if (yoW) { yoW.empresaPorConfigurar = false; guardarAuth(storeW); }
+        }
         guardarEspacio();
         enterApp();
       });
@@ -9349,6 +9518,7 @@ html,body{overflow-x:clip;max-width:100vw}
             ? '<span style="color:var(--muted);font-size:13px;">Tu cuenta · cambia tu clave arriba</span>'
             : '<div class="admin-actions">' +
               '<button class="btn small" type="button" data-adm-act="toggle" data-id="' + u.id + '">' + (u.activo ? "Desactivar" : "Reactivar") + "</button>" +
+              (u.provisional ? '<button class="btn small" type="button" data-adm-act="invite" data-id="' + u.id + '">Enlace de invitación</button>' : "") +
               '<button class="btn small" type="button" data-adm-act="reset" data-id="' + u.id + '">Restablecer clave provisional</button>' +
               '<button class="btn small danger" type="button" data-adm-act="delete" data-id="' + u.id + '">Eliminar</button></div>' +
               '<div class="admin-reset is-hidden" id="reset-' + u.id + '">' +
@@ -9371,6 +9541,14 @@ html,body{overflow-x:clip;max-width:100vw}
         var m = $("adm-msg"); if (!m) return;
         m.className = "msg " + (ok ? "good" : "bad"); m.textContent = texto;
       }
+      $("adm-generar-clave").addEventListener("click", function () {
+        $("adm-clave").value = generarClaveFuerte();
+        var msg = $("adm-crear-msg");
+        msg.className = "msg good";
+        msg.textContent = "Clave fuerte generada. Al crear el perfil se te mostrará una vez junto al enlace; cópiala y pásala aparte.";
+      });
+      $("adm-inv-copiar").addEventListener("click", function () { copiarTexto($("adm-inv-link").value, $("adm-inv-link")); });
+      $("adm-inv-copiar-wa").addEventListener("click", function () { copiarTexto($("adm-inv-wa").value, $("adm-inv-wa")); });
       $("adm-crear").addEventListener("submit", function (e) {
         e.preventDefault();
         var msg = $("adm-crear-msg");
@@ -9393,8 +9571,9 @@ html,body{overflow-x:clip;max-width:100vw}
           auditar("Perfil creado", nombre + " (" + usuario + ") · " + rolTexto(rol) + " · clave provisional");
           $("adm-nombre").value = ""; $("adm-usuario").value = ""; $("adm-clave").value = "";
           msg.className = "msg good";
-          msg.textContent = "Perfil creado: «" + nombre + "» entra con el usuario " + usuario + " y la clave provisional que le diste; al entrar, el programa le pedirá cambiarla por la suya.";
+          msg.textContent = "Perfil creado: «" + nombre + "». Pásale su enlace de invitación y, aparte, su clave provisional; al entrar cambiará su clave y configurará su empresa desde cero.";
           renderUsuarios();
+          mostrarInvitacion(nuevo, clave);
         });
       });
       $("adm-miclave").addEventListener("submit", function (e) {
@@ -9438,7 +9617,9 @@ html,body{overflow-x:clip;max-width:100vw}
         var store = authStore();
         var u = store.usuarios.filter(function (x) { return x.id === id; })[0];
         if (!u || u.rol === "admin") return;
-        if (act === "toggle") {
+        if (act === "invite") {
+          mostrarInvitacion(u, null);
+        } else if (act === "toggle") {
           u.activo = !u.activo;
           guardarAuth(store);
           auditar(u.activo ? "Perfil reactivado" : "Perfil desactivado", u.nombre + " (" + u.usuario + ")");
@@ -9453,8 +9634,9 @@ html,body{overflow-x:clip;max-width:100vw}
           ponerClave(u, clave, true).then(function () {
             guardarAuth(store);
             auditar("Clave provisional restablecida", u.nombre + " (" + u.usuario + ")");
-            admMsg("Clave provisional de «" + u.nombre + "» restablecida. Al entrar con ella, el programa le pedirá cambiarla por la suya.", true);
+            admMsg("Clave provisional de «" + u.nombre + "» restablecida. Pásale el enlace nuevo y la clave aparte.", true);
             renderUsuarios();
+            mostrarInvitacion(u, clave);
           });
         } else if (act === "delete") {
           if (b.getAttribute("data-confirm") !== "1") {
@@ -11037,7 +11219,7 @@ html,body{overflow-x:clip;max-width:100vw}
       addLineRow();
       /* Sin sesión no se ven las secciones: la primera vez se crea la cuenta
          de administrador; después, inicio de sesión con usuario y clave. */
-      mostrarAcceso();
+      if (!procesarInvitacion()) mostrarAcceso();
       showView("auth");
     </script>
   <script id="hst-telefono-v19-js">
