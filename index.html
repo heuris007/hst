@@ -1651,7 +1651,70 @@
       .audit-list .au-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; border-bottom: 1px solid var(--line-soft); padding-bottom: 8px; }
       .audit-list .au-fecha { color: var(--muted); white-space: nowrap; }
     </style>
-  </head>
+  <style id="hst-telefono-v19">
+/* HST v19 · Teléfono: barra superior compacta con menú completo.
+   Corrige la cascada: la regla antigua de «riel de iconos» (≤1180px)
+   escondía los nombres y el rediseño aprobado no los restauraba. */
+html,body{overflow-x:clip;max-width:100vw}
+@media (max-width:1180px){
+  .side-brand .sb-text{display:block!important}
+  .sidenav .nav-label .nl-tx{display:inline!important}
+  .sidenav .nav-label .nl-chev{display:block!important}
+  .sidenav .nav-label{justify-content:space-between}
+  .sidenav .nav-label::after{display:none!important}
+  .nav-item{justify-content:flex-start}
+  .nav-item .ni-tx{display:inline!important}
+  .nav-item .nav-badge{display:inline-block!important}
+}
+@media (max-width:900px){
+  #view-app{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"side" "main"!important;gap:14px;padding:10px;max-width:100vw}
+  .sidenav{position:sticky;top:10px;height:auto;max-height:calc(100dvh - 20px);border-radius:26px;z-index:60;overflow:hidden}
+  .side-brand{padding:12px 16px;gap:12px;align-items:center}
+  .sb-emblem{width:52px;height:52px}
+  .side-brand .sb-name{font-size:24px}
+  .side-brand .sb-sys{font-size:13px;margin-top:2px}
+  .sb-toggle{display:grid!important;width:46px;height:46px;border-radius:999px;font-size:0}
+  .side-scroll{display:none!important}
+  .sidenav.open .side-scroll{display:flex!important;flex-direction:column;flex-wrap:nowrap;max-height:62vh;overflow-y:auto;padding:4px 14px 14px;gap:8px}
+  .nav-group{display:flex!important;flex-direction:column}
+  .sidenav .nav-label{display:flex!important;padding:13px 18px;font-size:14px}
+  .nav-items{display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px}
+  .nav-group.closed .nav-items{display:none!important}
+  .nav-item{width:100%;padding:11px 16px;font-size:15px}
+  .nav-item .ni-ic{display:block!important}
+  .side-utilities{display:none!important}
+  .sidenav.open .side-utilities{display:grid!important;max-height:38vh;overflow-y:auto}
+  .app-main{padding:2px 2px 84px;min-width:0;max-width:100%}
+  .page-head{flex-wrap:wrap;gap:10px}
+  .page-head h2,.inv-head h2{font-size:28px}
+  .inv-client-grid,.inv-more-grid,.field-grid,.grid-main,.grid-2,.kpi-row,.kpi-row.three,.kpi-row.six,.areas-grid{grid-template-columns:minmax(0,1fr)!important}
+  .inv-client-card{padding:18px 16px}
+  .inv-lines-head,.lines-head{display:none!important}
+  .inv-products .line-row{grid-template-columns:64px 52px 82px 62px minmax(0,1fr) 26px;grid-template-areas:"desc desc desc desc desc del" "cod cant precio itbis importe importe";gap:2px 8px;padding:10px 14px 12px}
+  .inv-products .l-cod{grid-area:cod}.inv-products .l-desc{grid-area:desc;font-weight:600}
+  .inv-products .l-cant{grid-area:cant}.inv-products .l-precio{grid-area:precio}
+  .inv-products .l-itbis-wrap{grid-area:itbis}
+  .inv-products .l-importe{grid-area:importe;text-align:right;font-weight:700;color:var(--petrol,#063A47)}
+  .inv-products .line-del{grid-area:del;opacity:.55}
+  .inv-actions-row{gap:12px;flex-wrap:wrap}
+  .inv-big-btn{min-width:0!important;flex:1 1 100%;height:56px;font-size:16px}
+  .inv-totals{margin-left:0;width:100%}
+  .dgii-bar{left:10px;right:10px;bottom:10px;font-size:13.5px;padding:14px 18px;border-radius:20px;flex-wrap:wrap;height:auto}
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+  input,select,textarea{font-size:16px;max-width:100%}
+  .card,.tarjeta,.panel{min-width:0;max-width:100%}
+  img{max-width:100%}
+  .auth-wrap{grid-template-columns:minmax(0,1fr)!important}
+  .modal-card{max-width:94vw!important}
+  .sidenav .nav-label{width:100%;justify-content:space-between;text-align:left}
+  .side-utilities .top-search{display:flex!important}
+  .side-utilities .new-menu{position:static!important;margin-top:8px;width:100%}
+  .side-utilities .search-results{position:static!important;width:100%;margin-top:8px}
+  .nav-group{width:100%;align-items:stretch}
+  .user-chip .uc-name{display:block!important}
+}
+</style>
+</head>
   <body>
 
     <!-- ==================== VISTA: ACCESO (administrador y perfiles) ==================== -->
@@ -5072,6 +5135,27 @@
         initModulosAE();
         seedV18();
       }
+      
+      /* Regla de Heuris (2026-12-19): cuando el administrador crea un
+         usuario nuevo, su sección es totalmente nueva: nada de los datos
+         de Marygermis (ni del administrador ni de otros perfiles) se ve
+         ahí. Espacio vacío total, solo su empresa por configurar. */
+      function espacioNuevoVacio() {
+        ["clientes","productos","facturas","gastos","movimientos","ordenes",
+         "ordenesVenta","notas","proveedores","compras","deudasPagar",
+         "recetas","bancos","proyectos","empleados","nominas","tiempo",
+         "contratistas","pagosContratistas","campanias","kilometraje",
+         "prestamos","backups","posCart"].forEach(function (k) {
+          if (Array.isArray(S[k])) S[k] = [];
+        });
+        S.empresa = {
+          razon: "Mi empresa (por configurar)", comercial: "", actividad: "",
+          rnc: "", clasificacion: "", regimen: "", direccion: "",
+          telefono: "", correo: ""
+        };
+        S.borradorEnCurso = null;
+        initV18State();
+      }
       function cargarEspacio(usuario) {
         resetEstado();
         var raw = null;
@@ -5081,9 +5165,11 @@
             var data = JSON.parse(raw);
             Object.keys(data).forEach(function (k) { if (k !== "user") S[k] = data[k]; });
             initV18State();
-          } catch (e) { sembrarDemo(); }
-        } else {
+          } catch (e) { if (usuario.rol === "admin") sembrarDemo(); else espacioNuevoVacio(); }
+        } else if (usuario.rol === "admin") {
           sembrarDemo();
+        } else {
+          espacioNuevoVacio();
         }
         S.user = { id: usuario.id, nombre: usuario.nombre, usuario: usuario.usuario, correo: usuario.usuario, rol: usuario.rol };
         /* Borrador de Nueva factura de este perfil, listo al entrar */
@@ -10954,5 +11040,16 @@
       mostrarAcceso();
       showView("auth");
     </script>
-  </body>
+  <script id="hst-telefono-v19-js">
+document.addEventListener("click",function(e){
+  if(window.innerWidth>900) return;
+  var b=e.target.closest?e.target.closest("[data-new],[data-nav]"):null;
+  if(!b) return;
+  var nav=document.querySelector(".sidenav");
+  if(nav) nav.classList.remove("open");
+  var tg=document.getElementById("nav-toggle");
+  if(tg) tg.setAttribute("aria-expanded","false");
+});
+</script>
+</body>
 </html>
