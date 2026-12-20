@@ -11712,5 +11712,116 @@ document.addEventListener("click",function(e){
       else iniciar();
     })();
     </script>
+<!-- ===== HST v21 · Montos que se adaptan + escala según zoom =====
+     Ningún monto sale de su campo a ningún zoom; tarjetas que
+     se reacomodan; título y buscador que nunca se cortan. -->
+<meta name="hst-montos" content="montos-zoom-v21" />
+<style id="hst-montos-v21">
+  *{min-width:0}
+  body{overflow-x:hidden}
+  /* Montos: tabulares, completos, dentro de su campo */
+  .v20-big,.k-value,.kpi .v,.stat-chip b,.ar-value,.inv-totals,.inv-totals *,
+  .t-grand,.inv-total-grand,.ov-total,.pc-amt,.sr-amt,.l-importe,.saldo,
+  .monto-grande,.totales,.totales-as,.pos-total-box,td,th{
+    font-variant-numeric:tabular-nums}
+  .v20-big,.k-value,.kpi .v,.stat-chip b,.ar-value,.t-grand,
+  .inv-total-grand,.ov-total,.monto-grande{
+    white-space:nowrap;overflow:hidden;text-overflow:clip;
+    max-width:100%;line-height:1.12}
+  .kpi,.v20-card,.area-card,.card,.stat-chip,.panel,.tarjeta-panel{
+    min-width:0;overflow:hidden}
+  .kpi .k-sub,.v20-sub{overflow-wrap:break-word}
+  /* Título que se achica y parte en dos líneas sin empujar */
+  .page-head h2,h1{font-size:clamp(22px,3.2vw,36px)!important;
+    line-height:1.15;overflow-wrap:break-word;max-width:100%}
+  .page-head{flex-wrap:wrap;gap:12px}
+  /* Barra lateral adaptable y buscador completo */
+  #view-app{grid-template-columns:clamp(208px,19vw,258px) minmax(0,1fr)}
+  .top-search{min-width:0;flex:1 1 180px;max-width:560px}
+  .top-search input{min-width:0;width:100%;text-overflow:ellipsis}
+  .sidenav .nav-item,.sidenav .nav-label{white-space:normal;overflow-wrap:break-word}
+  /* Tarjetas que se reacomodan según el espacio (zoom incluido) */
+  .v20-hero-top{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))!important}
+  .v20-hero-bottom{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))!important}
+  .kpi-row,.kpi-row.three,.kpi-row.six{
+    grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))!important}
+  .areas-grid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))!important}
+  .grid-main,.grid-2{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))!important}
+  .kpi-grid,.resumen-strip{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))!important}
+  .v20-big{font-size:clamp(24px,2.6vw,40px)}
+  .kpi .k-value,.kpi .v{font-size:clamp(20px,2vw,30px)}
+  .stat-chip b{font-size:clamp(18px,1.8vw,26px)}
+  .inv-totals .t-grand,.inv-total-grand{font-size:clamp(20px,2.2vw,30px)}
+  /* Tablas: el monto nunca sale; si falta espacio, desliza la tabla */
+  table{max-width:100%}
+  td,th{overflow-wrap:break-word}
+  .qb-table td,.qb-table th{white-space:normal}
+  @media (max-width:1180px){
+    #view-app{gap:18px;padding:14px}
+    .app-main{padding:10px 2px 36px}
+    .v20-card,.kpi{padding:20px}
+    .page-head h2{font-size:clamp(21px,3.4vw,30px)!important}
+  }
+  @media (max-width:900px){
+    #view-app{grid-template-columns:minmax(0,1fr)}
+    .v20-big{font-size:clamp(24px,7vw,34px)}
+    .top-search{max-width:none}
+  }
+
+  .sidenav *{overflow-wrap:break-word}
+  .side-brand .sb-sys,.side-brand .sb-sub{white-space:normal}
+  @media (max-width:560px){
+    .v20-card,.kpi,.card-body{padding:16px}
+    .dgii-bar{padding:14px 18px;border-radius:22px}
+  }
+</style>
+<script id="hst-montos-v21-js">
+(function(){
+  "use strict"; window.__HST_V21_MONTOS__="montos-zoom";
+  var SEL=".v20-big,.k-value,.kpi .v,.stat-chip b,.ar-value,"+
+    ".t-grand,.inv-total-grand,.ov-total,.monto-grande,.pc-amt,.sr-amt";
+  function ajustar(el){
+    if(!el || !el.isConnected) return;
+    var base=parseFloat(el.dataset.v21base||"");
+    if(!base){ base=parseFloat(getComputedStyle(el).fontSize)||16;
+      el.dataset.v21base=base; }
+    el.style.fontSize=base+"px";
+    var tam=base, vueltas=0;
+    while(el.scrollWidth>el.clientWidth+1 && tam>11 && vueltas<40){
+      tam-=1; el.style.fontSize=tam+"px"; vueltas++;
+    }
+  }
+
+  function buscador(){
+    document.querySelectorAll('.top-search input').forEach(function(i){
+      i.placeholder = i.clientWidth<210 ? 'Buscar…' :
+        'Buscar clientes, empleados, productos…';
+    });
+  }
+  function ajustarTodos(){ buscador();
+    document.querySelectorAll(SEL).forEach(ajustar);
+  }
+  var pendiente=null;
+  function programar(){
+    if(pendiente)clearTimeout(pendiente);
+    pendiente=setTimeout(ajustarTodos,60);
+  }
+  function iniciar(){
+    ajustarTodos(); programar();
+    window.addEventListener("resize",programar);
+    if(window.ResizeObserver){
+      var ro=new ResizeObserver(programar);
+      ro.observe(document.documentElement);
+    }
+    new MutationObserver(programar).observe(document.body,
+      {childList:true,subtree:true,characterData:true});
+    if(document.fonts&&document.fonts.ready)
+      document.fonts.ready.then(programar);
+  }
+  if(document.readyState==="loading")
+    document.addEventListener("DOMContentLoaded",iniciar);
+  else iniciar();
+})();
+</script>
 </body>
 </html>
