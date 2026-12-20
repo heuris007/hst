@@ -1755,6 +1755,7 @@ html,body{overflow-x:clip;max-width:100vw}
               <input id="a-pass2" type="password" placeholder="La misma clave otra vez" autocomplete="new-password" />
             </div>
             <button class="btn primary block" type="submit">Crear mi cuenta de administrador</button>
+            <p style="margin:12px 0 0;text-align:center;font-size:14px;"><button type="button" id="btn-volver-login" style="background:none;border:0;padding:0;color:#0b7285;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;">← Volver a iniciar sesión</button></p>
             <p class="msg" id="admin-msg"></p>
           </form>
 
@@ -1770,6 +1771,8 @@ html,body{overflow-x:clip;max-width:100vw}
             <button class="btn primary block" type="submit">Iniciar sesión</button>
             <p class="msg" id="login-msg"></p>
           </form>
+
+          <p id="auth-alt" style="margin:14px 0 0;text-align:center;font-size:14px;color:#5b7280;">¿Primera vez? <button type="button" id="btn-ir-crear-admin" style="background:none;border:0;padding:0;color:#0b7285;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;">Crear cuenta de administrador</button></p>
 
           <form class="auth-form is-hidden" id="form-cambio" autocomplete="off" style="margin-top:18px;">
             <div class="field">
@@ -5388,16 +5391,41 @@ html,body{overflow-x:clip;max-width:100vw}
         /* Un cliente que aceptó su invitación en su propio dispositivo no
            tiene administrador local: igual debe poder iniciar sesión. */
         var hayPerfiles = store.usuarios.length > 0;
-        $("form-admin").classList.toggle("is-hidden", hayPerfiles);
-        $("form-login").classList.toggle("is-hidden", !hayPerfiles);
+        /* Iniciar sesión SIEMPRE primero. Crear cuenta de administrador es
+           solo una opción secundaria para quien empieza desde cero. */
+        $("form-admin").classList.add("is-hidden");
+        $("form-login").classList.remove("is-hidden");
         $("form-cambio").classList.add("is-hidden");
         $("form-invitacion").classList.add("is-hidden");
-        $("auth-title").textContent = hayPerfiles ? "Iniciar sesión" : "Crea tu cuenta de administrador";
-        $("auth-sub").textContent = hayPerfiles
-          ? "Entra con tu usuario y tu clave. Sin sesión no se ven las secciones."
-          : "Eres el único administrador. Pon tu nombre, tu usuario y tu clave aquí, en la página.";
+        var alt = $("auth-alt");
+        if (alt) alt.classList.toggle("is-hidden", hayPerfiles);
+        $("auth-title").textContent = "Iniciar sesión";
+        $("auth-sub").textContent = "Entra con tu usuario y tu clave. Sin sesión no se ven las secciones.";
+        if (hayPerfiles && !$("l-usuario").value) {
+          var ultimo = store.usuarios.slice().sort(function (a, b) {
+            return String(b.ultimoAcceso || "").localeCompare(String(a.ultimoAcceso || ""));
+          })[0];
+          if (ultimo) $("l-usuario").value = ultimo.usuario;
+        }
         PENDIENTE_CAMBIO = null;
       }
+      function mostrarCrearAdmin() {
+        var store = authStore();
+        if (store.usuarios.length > 0) { mostrarAcceso(); return; }
+        $("form-login").classList.add("is-hidden");
+        $("form-cambio").classList.add("is-hidden");
+        $("form-invitacion").classList.add("is-hidden");
+        $("form-admin").classList.remove("is-hidden");
+        var alt = $("auth-alt");
+        if (alt) alt.classList.add("is-hidden");
+        $("auth-title").textContent = "Crea tu cuenta de administrador";
+        $("auth-sub").textContent = "Eres el único administrador. Pon tu nombre, tu usuario y tu clave aquí, en la página.";
+        $("a-nombre").focus();
+      }
+      var btnCrear = $("btn-ir-crear-admin");
+      if (btnCrear) btnCrear.addEventListener("click", mostrarCrearAdmin);
+      var btnVolver = $("btn-volver-login");
+      if (btnVolver) btnVolver.addEventListener("click", mostrarAcceso);
       function entrarConSesion(usuario) {
         SESION = usuario;
         cargarEspacio(usuario);
@@ -5431,6 +5459,11 @@ html,body{overflow-x:clip;max-width:100vw}
         var usuario = $("l-usuario").value.trim();
         var pass = $("l-pass").value;
         var store = authStore();
+        if (!store.usuarios.length) {
+          msg.className = "msg bad";
+          msg.textContent = "Todavía no hay ninguna cuenta en este navegador. Si eres el administrador y empiezas desde cero, toca «Crear cuenta de administrador» abajo. Si eres cliente, abre el enlace de invitación que te envió el administrador.";
+          return;
+        }
         var u = store.usuarios.filter(function (x) { return normUsuario(x.usuario) === normUsuario(usuario); })[0] || null;
         function fallo() {
           auditar("Inicio de sesión fallido", usuario || "(sin usuario)");
@@ -5445,6 +5478,7 @@ html,body{overflow-x:clip;max-width:100vw}
           if (u.provisional) {
             PENDIENTE_CAMBIO = u;
             $("form-login").classList.add("is-hidden");
+            if ($("auth-alt")) $("auth-alt").classList.add("is-hidden");
             $("form-cambio").classList.remove("is-hidden");
             $("auth-title").textContent = "Cambia tu clave provisional";
             $("auth-sub").textContent = "Hola, " + u.nombre + ". Antes de usar el programa, pon tu clave propia.";
@@ -5493,6 +5527,7 @@ html,body{overflow-x:clip;max-width:100vw}
         } catch (e) { datos = null; }
         $("form-admin").classList.add("is-hidden");
         $("form-login").classList.add("is-hidden");
+        if ($("auth-alt")) $("auth-alt").classList.add("is-hidden");
         $("form-cambio").classList.add("is-hidden");
         $("form-invitacion").classList.remove("is-hidden");
         var msg = $("invitacion-msg");
