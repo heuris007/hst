@@ -2645,7 +2645,7 @@ html,body{overflow-x:clip;max-width:100vw}
                 <h2>Productos y servicios</h2>
                 <p class="ph-sub">Ventas · Catálogo con precio e ITBIS por producto.</p>
               </div>
-              <div class="page-actions"><button class="btn" type="button" data-goto="inventario">✚ Agregar varios / subir Excel → Inventario</button></div>
+              <div class="page-actions"><button class="btn" type="button" id="btn-exportar-precios-xlsx">Exportar Excel</button><button class="btn" type="button" id="btn-exportar-precios-csv">Exportar CSV</button><button class="btn" type="button" data-goto="inventario">✚ Agregar varios / subir Excel → Inventario</button></div>
             </div>
             <div class="grid-main">
               <div class="card">
@@ -6585,6 +6585,90 @@ html,body{overflow-x:clip;max-width:100vw}
         });
         fillProdDatalist();
       }
+      function exportarListaPrecios(formato) {
+        var filas = [["Codigo", "Descripcion", "Precio", "ITBIS %"]];
+        S.productos.forEach(function (p) {
+          filas.push([p.codigo, p.descripcion, p.precio, Math.round(p.tasa * 10000) / 100]);
+        });
+        var fecha = new Date().toISOString().slice(0, 10);
+        var blob, nombre;
+        if (formato === "xlsx") {
+          var escXml = function (v) { return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+          var cols = ["A", "B", "C", "D"];
+          var rows = filas.map(function (f, i) {
+            return '<row r="' + (i + 1) + '">' + f.map(function (v, j) {
+              var ref = cols[j] + (i + 1);
+              return (j >= 2 && i > 0)
+                ? '<c r="' + ref + '"><v>' + Number(v || 0) + '</v></c>'
+                : '<c r="' + ref + '" t="inlineStr"><is><t>' + escXml(v) + '</t></is></c>';
+            }).join("") + "</row>";
+          }).join("");
+          var hoja = '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + rows + "</sheetData></worksheet>";
+          var libro = '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Lista de precios" sheetId="1" r:id="rId1"/></sheets></workbook>';
+          var rels = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
+          var tipos = '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+          var relsRaiz = rels.replace('Target="worksheets/sheet1.xml"', 'Target="xl/workbook.xml"').replace("relationships/worksheet", "relationships/officeDocument");
+          blob = new Blob([zipStore([["[Content_Types].xml", tipos], ["_rels/.rels", relsRaiz], ["xl/workbook.xml", libro], ["xl/_rels/workbook.xml.rels", rels], ["xl/worksheets/sheet1.xml", hoja]])],
+            { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+          nombre = "lista-de-precios-" + fecha + ".xlsx";
+        } else {
+          var csv = filas.map(function (f) {
+            return f.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(",");
+          }).join("\r\n");
+          blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+          nombre = "lista-de-precios-" + fecha + ".csv";
+        }
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = nombre;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      }
+      function zipStore(archivos) {
+        // ZIP sin compresion (store) para el .xlsx, sin librerias.
+        var enc = new TextEncoder();
+        var crcTabla = zipStore._t;
+        if (!crcTabla) {
+          crcTabla = zipStore._t = [];
+          for (var n = 0; n < 256; n++) {
+            var c = n;
+            for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+            crcTabla[n] = c >>> 0;
+          }
+        }
+        var crc32 = function (bytes) {
+          var crc = 0xFFFFFFFF;
+          for (var i = 0; i < bytes.length; i++) crc = crcTabla[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+          return (crc ^ 0xFFFFFFFF) >>> 0;
+        };
+        var partes = [], central = [], offset = 0;
+        archivos.forEach(function (par) {
+          var nombreB = enc.encode(par[0]), datos = enc.encode(par[1]);
+          var crc = crc32(datos);
+          var local = new DataView(new ArrayBuffer(30));
+          local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true);
+          local.setUint32(14, crc, true);
+          local.setUint32(18, datos.length, true); local.setUint32(22, datos.length, true);
+          local.setUint16(26, nombreB.length, true);
+          partes.push(new Uint8Array(local.buffer), nombreB, datos);
+          var cen = new DataView(new ArrayBuffer(46));
+          cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+          cen.setUint32(16, crc, true);
+          cen.setUint32(20, datos.length, true); cen.setUint32(24, datos.length, true);
+          cen.setUint16(28, nombreB.length, true); cen.setUint32(42, offset, true);
+          central.push(new Uint8Array(cen.buffer), nombreB);
+          offset += 30 + nombreB.length + datos.length;
+        });
+        var cenSize = central.reduce(function (a, b) { return a + b.length; }, 0);
+        var fin = new DataView(new ArrayBuffer(22));
+        fin.setUint32(0, 0x06054b50, true);
+        fin.setUint16(8, archivos.length, true); fin.setUint16(10, archivos.length, true);
+        fin.setUint32(12, cenSize, true); fin.setUint32(16, offset, true);
+        return new Blob(partes.concat(central, [new Uint8Array(fin.buffer)]));
+      }
+      ["xlsx", "csv"].forEach(function (formato) {
+        var b = $("btn-exportar-precios-" + formato);
+        if (b) b.addEventListener("click", function () { exportarListaPrecios(formato); });
+      });
       function resetProdForm() {
         prodEdit = -1;
         ["p-codigo", "p-desc", "p-variaciones", "p-precio", "p-costo", "p-stock", "p-stockmin", "p-tasa"].forEach(function (id) { $(id).value = ""; });
