@@ -2645,7 +2645,7 @@ html,body{overflow-x:clip;max-width:100vw}
                 <h2>Productos y servicios</h2>
                 <p class="ph-sub">Ventas · Catálogo con precio e ITBIS por producto.</p>
               </div>
-              <div class="page-actions"><button class="btn" type="button" id="btn-exportar-precios-xlsx">Exportar Excel</button><button class="btn" type="button" id="btn-exportar-precios-csv">Exportar CSV</button><button class="btn" type="button" data-goto="inventario">✚ Agregar varios / subir Excel → Inventario</button></div>
+              <div class="page-actions"><button class="btn primary" type="button" id="btn-importar-lista">Importar lista</button><button class="btn" type="button" id="btn-exportar-precios-xlsx">Exportar Excel</button><button class="btn" type="button" id="btn-exportar-precios-csv">Exportar CSV</button><button class="btn" type="button" data-goto="inventario">✚ Agregar varios / subir Excel → Inventario</button></div>
             </div>
             <div class="grid-main">
               <div class="card">
@@ -6771,6 +6771,7 @@ html,body{overflow-x:clip;max-width:100vw}
       function gotoBulk(tab) { showPage("inventario"); setBulkTab(tab); setTimeout(function () { var c = $("bulk-card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
       var gb1 = $("btn-goto-bulk"); if (gb1) gb1.addEventListener("click", function () { gotoBulk("varios"); });
       var gb2 = $("btn-goto-excel"); if (gb2) gb2.addEventListener("click", function () { gotoBulk("excel"); });
+      var bImp = $("btn-importar-lista"); if (bImp) bImp.addEventListener("click", function () { gotoBulk("excel"); });
 
       function addBulkRow(data) {
         data = data || {};
@@ -6906,7 +6907,7 @@ html,body{overflow-x:clip;max-width:100vw}
           var desc = String(row[idx.descripcion] == null ? "" : row[idx.descripcion]).trim();
           var precioV = numCell(row[idx.precio]);
           if (!cod && !desc && precioV === "") continue;
-          var p = productoDesdeValores(cod, desc, precioV, idx.costo >= 0 ? numCell(row[idx.costo]) : "", idx.existencia >= 0 ? numCell(row[idx.existencia]) : "", idx.stockmin >= 0 ? numCell(row[idx.stockmin]) : "", idx.itbis >= 0 ? numCell(row[idx.itbis]) : "");
+          var p = productoDesdeValores(cod, desc || cod, precioV, idx.costo >= 0 ? numCell(row[idx.costo]) : "", idx.existencia >= 0 ? numCell(row[idx.existencia]) : "", idx.stockmin >= 0 ? numCell(row[idx.stockmin]) : "", idx.itbis >= 0 ? numCell(row[idx.itbis]) : "");
           /* ITBIS en el archivo puede venir como 0.18 en vez de 18 */
           if (idx.itbis >= 0) { var rawT = numCell(row[idx.itbis]); if (rawT !== "" && rawT > 0 && rawT < 1) p.tasa = rawT; }
           var estado = "LISTO";
@@ -6998,7 +6999,7 @@ html,body{overflow-x:clip;max-width:100vw}
         pendingImport.forEach(function (x) { if (x.estado !== "LISTO") return; pushProducto(x.producto, "Existencia inicial (importación Excel/CSV)"); agregados++; });
         if (!agregados) { var m = $("import-msg"); m.className = "msg bad"; m.textContent = "No hay productos listos para importar."; return; }
         clearImport(agregados + (agregados === 1 ? " producto importado" : " productos importados") + " desde el archivo. Ya están en Existencias y en Productos y servicios.", true);
-        renderInventario();
+        renderInventario(); renderProductos();
       });
 
       /* ==================== ÓRDENES DE VENTA ====================
