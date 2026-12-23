@@ -1415,6 +1415,12 @@
       .inv-totals .trow b { font-weight: 500; color: var(--ink-soft); font-family: inherit; }
       .inv-totals .grand { font-size: 25px; font-weight: 800; color: var(--petrol); margin-top: 4px; }
       .inv-totals .grand b { font-weight: 800; color: var(--petrol); }
+      .inv-descuento { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 0 10px; border-bottom: 1px solid var(--line-soft, #d8e6e3); margin-bottom: 6px; }
+      .inv-descuento-check { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--petrol); cursor: pointer; }
+      .inv-descuento-check input { width: 20px; height: 20px; accent-color: var(--petrol); cursor: pointer; }
+      .inv-descuento-campo { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+      .inv-descuento-campo[hidden] { display: none; }
+      .inv-descuento-campo input { width: 92px; padding: 8px 10px; border: 1.5px solid var(--petrol); border-radius: 10px; font: inherit; font-weight: 800; text-align: right; }
       .inv-more { margin-top: 24px; }
       .inv-more > summary {
         display: inline-flex; cursor: pointer; list-style: none;
@@ -2463,7 +2469,17 @@ html,body{overflow-x:clip;max-width:100vw}
               <button class="inv-big-btn primary" id="f-guardar-borrador" type="button">Guardar borrador</button>
               <button class="inv-big-btn secondary" id="f-vista-previa" type="button">Vista previa</button>
               <div class="inv-totals totals" style="border-top:none;padding-top:0;margin-top:0;">
+                <div class="inv-descuento">
+                  <label class="inv-descuento-check" for="f-descuento-check"><input id="f-descuento-check" type="checkbox" /> Descuento</label>
+                  <span class="inv-descuento-campo" id="f-descuento-campo" hidden>
+                    <label for="f-descuento-pct">% de descuento</label>
+                    <input id="f-descuento-pct" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="0" aria-describedby="f-descuento-ayuda" />
+                  </span>
+                  <span class="hint" id="f-descuento-ayuda">Si no lo seleccionas, todo sigue igual.</span>
+                </div>
                 <div class="trow"><span>Subtotal</span><b id="t-subtotal">RD$0.00</b></div>
+                <div class="trow" id="t-descuento-row" hidden><span id="t-descuento-label">Descuento</span><b id="t-descuento">−RD$0.00</b></div>
+                <div class="trow" id="t-base-row" hidden><span>Base imponible</span><b id="t-base">RD$0.00</b></div>
                 <div class="trow"><span>ITBIS 18%</span><b id="t-itbis">RD$0.00</b></div>
                 <div class="trow grand" style="border-top:none;padding-top:0;"><span>Total</span><b id="t-total">RD$0.00</b></div>
               </div>
@@ -4698,8 +4714,11 @@ html,body{overflow-x:clip;max-width:100vw}
       function lineValor(l) { return round2(l.cantidad * l.precio); }
       function lineItbis(l) { return round2(lineValor(l) * l.tasa); }
       function invSubtotal(inv) { return round2(inv.lineas.reduce(function (s, l) { return s + lineValor(l); }, 0)); }
-      function invItbis(inv) { return round2(inv.lineas.reduce(function (s, l) { return s + lineItbis(l); }, 0)); }
-      function invTotal(inv) { return round2(invSubtotal(inv) + invItbis(inv) - (inv.descuento || 0)); }
+      function invDescuentoPct(inv) { var pct = parseFloat(inv && inv.descuentoPct); if (isNaN(pct)) return 0; return Math.min(100, Math.max(0, pct)); }
+      function invDescuento(inv) { var pct = invDescuentoPct(inv); return pct > 0 ? round2(invSubtotal(inv) * pct / 100) : round2(inv && inv.descuento || 0); }
+      function invBase(inv) { return round2(invSubtotal(inv) - invDescuento(inv)); }
+      function invItbis(inv) { var factor = 1 - invDescuentoPct(inv) / 100; return round2(inv.lineas.reduce(function (s, l) { return s + round2(lineValor(l) * factor * l.tasa); }, 0)); }
+      function invTotal(inv) { return round2(invBase(inv) + invItbis(inv)); }
       function emitidas() { return S.facturas.filter(function (f) { return f.estado === "EMITIDA"; }); }
 
       /* ==================== PAGOS ENLAZADOS ====================
@@ -6823,17 +6842,54 @@ html,body{overflow-x:clip;max-width:100vw}
         });
         return out;
       }
+      function descuentoPctForm() {
+        var check = $("f-descuento-check"), campo = $("f-descuento-pct");
+        if (!check || !check.checked || !campo) return 0;
+        var pct = parseFloat(campo.value);
+        if (isNaN(pct)) return 0;
+        return Math.min(100, Math.max(0, pct));
+      }
+      function descuentoForm(subtotal) {
+        var pct = descuentoPctForm();
+        var descuento = round2(subtotal * pct / 100);
+        return { pct: pct, descuento: descuento, base: round2(subtotal - descuento) };
+      }
+      function sincronizarDescuentoForm(foco) {
+        var check = $("f-descuento-check"), campoWrap = $("f-descuento-campo"), campo = $("f-descuento-pct");
+        if (!check || !campoWrap || !campo) return;
+        campoWrap.hidden = !check.checked;
+        if (!check.checked) campo.value = "";
+        if (check.checked && foco) { campo.focus(); campo.select(); }
+      }
       function calcForm() {
         var lines = readFormLines();
         var sub = round2(lines.reduce(function (s, l) { return s + round2(l.cantidad * l.precio); }, 0));
-        var itb = round2(lines.reduce(function (s, l) { return s + round2(round2(l.cantidad * l.precio) * l.tasa); }, 0));
+        var d = descuentoForm(sub);
+        var factor = 1 - d.pct / 100;
+        var itb = round2(lines.reduce(function (s, l) { return s + round2(round2(l.cantidad * l.precio) * factor * l.tasa); }, 0));
         $("lines").querySelectorAll(".line-row").forEach(function (row, i) {
           var imp = row.querySelector(".l-importe");
           if (imp && lines[i]) imp.textContent = "RD" + money(round2(lines[i].cantidad * lines[i].precio));
         });
         $("t-subtotal").textContent = "RD" + money(sub);
+        var dRow = $("t-descuento-row"), bRow = $("t-base-row");
+        if (dRow) dRow.hidden = !(d.pct > 0);
+        if (bRow) bRow.hidden = !(d.pct > 0);
+        if ($("t-descuento-label")) $("t-descuento-label").textContent = "Descuento " + d.pct + "%";
+        if ($("t-descuento")) $("t-descuento").textContent = "−RD" + money(d.descuento);
+        if ($("t-base")) $("t-base").textContent = "RD" + money(d.base);
         $("t-itbis").textContent = "RD" + money(itb);
-        $("t-total").textContent = "RD" + money(sub + itb);
+        $("t-total").textContent = "RD" + money(d.base + itb);
+      }
+      var descCheck = $("f-descuento-check"), descPct = $("f-descuento-pct");
+      if (descCheck) descCheck.addEventListener("change", function () { sincronizarDescuentoForm(true); calcForm(); });
+      if (descPct) {
+        descPct.addEventListener("input", calcForm);
+        descPct.addEventListener("change", function () {
+          var pct = parseFloat(descPct.value);
+          descPct.value = isNaN(pct) ? "" : Math.min(100, Math.max(0, pct));
+          calcForm();
+        });
       }
       function agregarLineaRapida() {
         var q = $("f-quick-add");
@@ -6899,6 +6955,8 @@ html,body{overflow-x:clip;max-width:100vw}
         $("f-terminos").value = "Crédito 30 días";
         $("f-tipo").value = "E31";
         $("f-fecha").value = todayIso();
+        if ($("f-descuento-check")) $("f-descuento-check").checked = false;
+        sincronizarDescuentoForm(false);
         $("lines").innerHTML = "";
         addLineRow();
         $("emit-msg").textContent = "";
@@ -6953,6 +7011,8 @@ html,body{overflow-x:clip;max-width:100vw}
           cliente: { nombre: clienteNombre, nombreComercial: $("f-comercial") ? $("f-comercial").value.trim() : "", rnc: rncCli, correo: correoCli, telefono: $("f-telefono").value.trim(), enviar_a: $("f-enviar").value.trim(), sucursal: (function(){var sel=$("f-sucursal"); var d=sel && sel._lista ? sel._lista[parseInt(sel.value,10)] : null; return d ? (d.nombre||"") : "";})() },
           venceNcf: "2028-12-31",
           empresa: JSON.parse(JSON.stringify(S.empresa)),
+          descuentoPct: descuentoPctForm(),
+          descuento: descuentoForm(round2(lines.reduce(function (s, l) { return s + lineValor(l); }, 0))).descuento,
           lineas: lines
         };
         S.facturas.push(inv);
@@ -8372,8 +8432,9 @@ html,body{overflow-x:clip;max-width:100vw}
       function generarXmlEcf(inv) {
         var emp = inv.empresa || S.empresa || {};
         var tipoNum = String(inv.tipo || "E31").replace(/\D/g, "");
-        var gravado = round2(inv.lineas.reduce(function (s, l) { return s + (l.tasa > 0 ? lineValor(l) : 0); }, 0));
-        var exento = round2(invSubtotal(inv) - gravado);
+        var factorDesc = 1 - invDescuentoPct(inv) / 100;
+        var gravado = round2(inv.lineas.reduce(function (s, l) { return s + (l.tasa > 0 ? round2(lineValor(l) * factorDesc) : 0); }, 0));
+        var exento = round2(invBase(inv) - gravado);
         var L = [];
         L.push('<?xml version="1.0" encoding="UTF-8"?>');
         L.push("<ECF>");
@@ -8895,9 +8956,10 @@ html,body{overflow-x:clip;max-width:100vw}
         var totales =
           '<div class="fx-tot"><span>Subtotal</span><b>' +
             numPlain(invSubtotal(inv)) + '</b></div>' +
-          (inv.descuento
-            ? '<div class="fx-tot"><span>Descuento</span><b>−' +
-              numPlain(inv.descuento) + '</b></div>' : '') +
+          (invDescuento(inv)
+            ? '<div class="fx-tot"><span>Descuento' + (invDescuentoPct(inv) ? ' ' + invDescuentoPct(inv) + '%' : '') + '</span><b>−' +
+              numPlain(invDescuento(inv)) + '</b></div>' +
+              '<div class="fx-tot"><span>Base imponible</span><b>' + numPlain(invBase(inv)) + '</b></div>' : '') +
           '<div class="fx-tot"><span>' + etiquetaItbis +
             '</span><b>' + numPlain(invItbis(inv)) + '</b></div>' +
           '<div class="fx-tot fx-grand"><span>Total RD$</span>' +
@@ -9197,8 +9259,9 @@ html,body{overflow-x:clip;max-width:100vw}
           if (tasas.indexOf(l.tasa) === -1) tasas.push(l.tasa);
         });
         var totRows = [["Subtotal", invSubtotal(inv), false]];
-        if (inv.descuento) {
-          totRows.push(["Descuento", -inv.descuento, false]);
+        if (invDescuento(inv)) {
+          totRows.push(["Descuento" + (invDescuentoPct(inv) ? " " + invDescuentoPct(inv) + "%" : ""), -invDescuento(inv), false]);
+          totRows.push(["Base imponible", invBase(inv), false]);
         }
         totRows.push([
           tasas.length === 1
@@ -9289,7 +9352,7 @@ html,body{overflow-x:clip;max-width:100vw}
         downloadBlob(new Blob(["\ufeff" + txt], { type: "text/csv;charset=utf-8" }), name);
       }
       function fechaArchivo() { return todayIso(); }
-      function dlVentas() { downloadCsv("reporte-ventas-607-" + fechaArchivo() + ".csv", ["Factura","e-NCF","Tipo","Fecha","Cliente","RNC","Subtotal","ITBIS","Descuento","Total","Estado","Pago","Pagado","Saldo pendiente","Canal","MetodoPago"], S.facturas.map(function (f) { return [padNum(f.numero), f.ncf, f.tipo, fmtFecha(f.fecha), f.cliente.nombre, f.cliente.rnc || "", numPlain(invSubtotal(f)), numPlain(invItbis(f)), numPlain(f.descuento || 0), numPlain(invTotal(f)), f.estado, invEstadoPago(f), numPlain(invPagado(f)), numPlain(invSaldo(f)), f.origen || "Factura", f.metodoPago || ""]; })); }
+      function dlVentas() { downloadCsv("reporte-ventas-607-" + fechaArchivo() + ".csv", ["Factura","e-NCF","Tipo","Fecha","Cliente","RNC","Subtotal","ITBIS","Descuento","Total","Estado","Pago","Pagado","Saldo pendiente","Canal","MetodoPago"], S.facturas.map(function (f) { return [padNum(f.numero), f.ncf, f.tipo, fmtFecha(f.fecha), f.cliente.nombre, f.cliente.rnc || "", numPlain(invSubtotal(f)), numPlain(invItbis(f)), numPlain(invDescuento(f)), numPlain(invTotal(f)), f.estado, invEstadoPago(f), numPlain(invPagado(f)), numPlain(invSaldo(f)), f.origen || "Factura", f.metodoPago || ""]; })); }
       function dlGastos() { downloadCsv("reporte-gastos-606-" + fechaArchivo() + ".csv", ["Fecha","Proveedor","RNC","Concepto","e-NCF","Monto","ITBIS"], S.gastos.map(function (g) { return [fmtFecha(g.fecha), g.suplidor, g.rnc || "", g.concepto, g.ncf || "", numPlain(g.monto), numPlain(g.itbis || 0)]; })); }
       function dlInventario() { downloadCsv("inventario-" + fechaArchivo() + ".csv", ["Codigo","Descripcion","Variaciones","Precio","Costo","Existencia","Stock minimo","ITBIS %","Valor en inventario"], S.productos.map(function (x) { return [x.codigo, x.descripcion, x.variaciones || "", numPlain(x.precio), numPlain(prodCosto(x)), prodStock(x), (x.stockMin != null ? x.stockMin : 5), Math.round(x.tasa * 10000) / 100, numPlain(prodStock(x) * prodCosto(x))]; })); }
       function dlClientes() { downloadCsv("clientes-" + fechaArchivo() + ".csv", ["Cliente","RNC/Cedula","Correo","Telefono","Direccion","Facturado","Pagado","Saldo por cobrar"], S.clientes.map(function (c) { return [c.nombre, c.rnc || "", c.correo || "", c.telefono || "", c.direccion || "", numPlain(facturadoDeCliente(c)), numPlain(pagadoDeCliente(c)), numPlain(saldoDeCliente(c))]; })); }
@@ -9582,6 +9645,8 @@ html,body{overflow-x:clip;max-width:100vw}
           cliente: { nombre: $("f-cliente").value.trim() || "Consumidor final", rnc: $("f-rnc").value.trim(), correo: "", telefono: $("f-telefono").value.trim(), enviar_a: $("f-enviar").value.trim(), sucursal: (function(){var sel=$("f-sucursal"); var d=sel && sel._lista ? sel._lista[parseInt(sel.value,10)] : null; return d ? (d.nombre||"") : "";})() },
           venceNcf: "2028-12-31",
           empresa: S.empresa ? JSON.parse(JSON.stringify(S.empresa)) : null,
+          descuentoPct: descuentoPctForm(),
+          descuento: descuentoForm(round2(lines.reduce(function (s, l) { return s + lineValor(l); }, 0))).descuento,
           lineas: lines.length ? lines : [{ codigo: "", descripcion: "(Sin líneas todavía)", referencia: "", cantidad: 0, precio: 0, tasa: 0.18 }]
         };
       }
@@ -9597,6 +9662,9 @@ html,body{overflow-x:clip;max-width:100vw}
         $("f-terminos").value = inv.terminos || "";
         $("f-fecha").value = todayIso();
         $("f-vence").value = inv.fecha_vencimiento || "";
+        if ($("f-descuento-check")) $("f-descuento-check").checked = invDescuentoPct(inv) > 0;
+        if ($("f-descuento-pct")) $("f-descuento-pct").value = invDescuentoPct(inv) > 0 ? invDescuentoPct(inv) : "";
+        sincronizarDescuentoForm(false);
         $("lines").innerHTML = "";
         (inv.lineas || []).forEach(function (l) { addLineRow({ codigo: l.codigo || "", descripcion: l.descripcion || "", cantidad: l.cantidad, precio: l.precio, tasa: Math.round((l.tasa || 0) * 10000) / 100 }); });
         if (!$("lines").children.length) addLineRow();
@@ -9672,6 +9740,8 @@ html,body{overflow-x:clip;max-width:100vw}
           tipo: $("f-tipo").value, cliente: $("f-cliente").value, rnc: $("f-rnc").value, enviar: $("f-enviar").value,
           vendedor: $("f-vendedor").value, telefono: $("f-telefono").value, orden: $("f-orden").value, terminos: $("f-terminos").value,
           fecha: $("f-fecha").value, vence: $("f-vence").value,
+          descuentoActivo: !!($("f-descuento-check") && $("f-descuento-check").checked),
+          descuentoPct: descuentoPctForm(),
           lineas: readFormLines()
         };
       }
@@ -9683,6 +9753,9 @@ html,body{overflow-x:clip;max-width:100vw}
         $("f-vendedor").value = s.vendedor || ""; $("f-telefono").value = s.telefono || ""; $("f-orden").value = s.orden || ""; $("f-terminos").value = s.terminos || "";
         if (s.fecha) $("f-fecha").value = s.fecha;
         $("f-vence").value = s.vence || "";
+        if ($("f-descuento-check")) $("f-descuento-check").checked = !!(s.descuentoActivo || s.descuentoPct > 0);
+        if ($("f-descuento-pct")) $("f-descuento-pct").value = s.descuentoPct > 0 ? s.descuentoPct : "";
+        sincronizarDescuentoForm(false);
         $("lines").innerHTML = "";
         (s.lineas || []).forEach(function (l) { addLineRow({ codigo: l.codigo || "", descripcion: l.descripcion || "", cantidad: l.cantidad || "", precio: l.precio || "", tasa: l.tasa != null ? Math.round(l.tasa * 10000) / 100 : "" }); });
         if (!$("lines").children.length) addLineRow();
@@ -9779,7 +9852,7 @@ html,body{overflow-x:clip;max-width:100vw}
           var tot = invTotal(f);
           var a = mkAsiento(f.fecha, "Factura", "Factura " + padNum(f.numero) + " · " + f.ncf + " · " + (f.cliente ? f.cliente.nombre : ""), [
             { cuenta: "1103", debe: tot },
-            { cuenta: "4101", haber: round2(invSubtotal(f) - (f.descuento || 0)) },
+            { cuenta: "4101", haber: invBase(f) },
             { cuenta: "2102", haber: invItbis(f) }
           ]);
           push(a);
