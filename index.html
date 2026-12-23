@@ -840,6 +840,43 @@
       }
       @media (max-width: 640px) { .cli-ac-foot { display: none; } .cli-ac-item { min-height: 58px; } }
 
+      /* ---------- Sugerencias de códigos al facturar ---------- */
+      .prod-ac-wrap { position: relative; display: block; min-width: 0; }
+      .prod-ac-list {
+        position: absolute; left: 0; top: calc(100% + 4px); z-index: 60; width: min(430px, 86vw);
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+        box-shadow: 0 14px 34px rgba(11, 114, 133, 0.20), 0 3px 10px rgba(35, 37, 39, 0.12);
+        overflow: hidden; display: none; max-height: 340px; overflow-y: auto;
+      }
+      .prod-ac-list.open { display: block; }
+      .prod-ac-item {
+        display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+        background: none; border: none; border-bottom: 1px solid var(--line-soft);
+        padding: 9px 12px; min-height: 50px; color: var(--ink); cursor: pointer; font: inherit;
+      }
+      .prod-ac-item:hover, .prod-ac-item.active { background: var(--accent-soft); }
+      .prod-ac-item .pa-cod { font-weight: 800; color: var(--accent-ink); flex: none; }
+      .prod-ac-item .pa-main { flex: 1; min-width: 0; }
+      .prod-ac-item .pa-desc { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .prod-ac-item .pa-sub { display: block; font-size: 12px; color: var(--muted); }
+      .prod-ac-item .pa-precio { font-weight: 700; flex: none; }
+      .prod-ac-item.nuevo { font-weight: 700; color: var(--accent-ink); }
+      .l-newprod {
+        grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+        background: var(--accent-soft); border: 1px solid var(--accent-mid); border-radius: 10px;
+        padding: 10px 12px; margin: 2px 0 8px; font-size: 13.5px;
+      }
+      .l-newprod.is-hidden { display: none; }
+      .l-newprod b { color: var(--accent-ink); }
+      .inv-products .line-row .l-newprod input {
+        border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 14px; width: auto;
+      }
+      .l-newprod .np-desc { flex: 1 1 220px; }
+      .l-newprod .np-precio { width: 110px !important; }
+      .l-newprod .np-tasa { width: 70px !important; }
+      .inv-quick-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+      .inv-quick-wrap .prod-ac-list { width: min(480px, 88vw); }
+
       /* ---------- Responsive ---------- */
       @media (max-width: 1380px) {
         .kpi-row.six { grid-template-columns: repeat(3, 1fr); }
@@ -2372,6 +2409,10 @@ html,body{overflow-x:clip;max-width:100vw}
                   <div class="cli-ac-list" id="ac-f-rnc" role="listbox" aria-label="Sugerencias de clientes por documento"></div>
                 </div>
                 <div class="field">
+                  <label for="f-comercial">Nombre comercial (DGII)</label>
+                  <input id="f-comercial" type="text" placeholder="Se trae de la DGII al escribir el RNC; editable" autocomplete="off" />
+                </div>
+                <div class="field">
                   <label for="f-terminos">Condición</label>
                   <select id="f-terminos">
                     <option value="">—</option>
@@ -2380,6 +2421,10 @@ html,body{overflow-x:clip;max-width:100vw}
                     <option selected>Crédito 30 días</option>
                     <option>Crédito 60 días</option>
                   </select>
+                </div>
+                <div class="field">
+                  <label for="f-sucursal">Sucursal de envío</label>
+                  <select id="f-sucursal"><option value="">Dirección principal / escribir abajo</option></select>
                 </div>
                 <div class="field">
                   <label for="f-enviar">Enviar a</label>
@@ -2410,7 +2455,7 @@ html,body{overflow-x:clip;max-width:100vw}
               <div id="lines"></div>
               <datalist id="prod-codes"></datalist>
               <div class="inv-quick-row">
-                <input id="f-quick-add" type="text" placeholder="Escribe código o producto..." autocomplete="off" list="prod-codes" aria-label="Escribe código o producto para agregar una línea" />
+                <span class="inv-quick-wrap"><input id="f-quick-add" type="text" placeholder="Escribe código o producto..." autocomplete="off" role="combobox" aria-expanded="false" aria-label="Escribe código o producto para agregar una línea" /><span class="prod-ac-list" id="ac-quick-prod" role="listbox" aria-label="Sugerencias de códigos"></span></span>
                 <button class="inv-add-btn" id="add-line" type="button" aria-label="Agregar línea">+</button>
               </div>
             </div>
@@ -2467,7 +2512,7 @@ html,body{overflow-x:clip;max-width:100vw}
                     <input id="f-vence" type="date" />
                   </div>
                 </div>
-                <p class="padron-note" id="f-rnc-pad" style="margin:0;">Al escribir un RNC (9 dígitos) o una cédula (11) se consulta el padrón de contribuyentes. Demostración con 3 registros; en el sistema real es el padrón completo de la DGII, que se descarga y se actualiza semanalmente.</p>
+                <p class="padron-note" id="f-rnc-pad" style="margin:0;">Al escribir el RNC (9 dígitos) se consulta la DGII y se traen la razón social y el nombre comercial tal como aparecen; ambos quedan editables y tu edición no se sobrescribe.</p>
                 <div class="detect-box" id="f-cliente-detect">
                   <span class="db-ic" id="f-detect-ic">?</span>
                   <div style="flex:1;min-width:0;">
@@ -2635,10 +2680,15 @@ html,body{overflow-x:clip;max-width:100vw}
                       </div>
                     </div>
                     <div class="field ac-field"><label for="c-nombre">Nombre / Razón social *</label><input id="c-nombre" type="text" placeholder="Escribe y elige un cliente registrado…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ac-c-nombre" /><div class="cli-ac-list" id="ac-c-nombre" role="listbox" aria-label="Sugerencias de clientes registrados"></div><span class="hint">Al escribir aparecen los clientes ya registrados: elige uno para ver o editar su ficha en vez de crear un duplicado.</span></div>
-                    <div class="field ac-field"><label for="c-rnc">RNC / Cédula</label><input id="c-rnc" type="text" placeholder="9 u 11 dígitos" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ac-c-rnc" /><div class="cli-ac-list" id="ac-c-rnc" role="listbox" aria-label="Sugerencias de clientes por documento"></div><span class="hint">Es la llave de detección: si ya existe, el sistema lo reconoce aunque lo escribas con guiones. Si lo escribes, se valida el dígito verificador.</span><p class="padron-note" id="c-rnc-pad">Al escribir un RNC (9 dígitos) o una cédula (11) se consulta el padrón de contribuyentes. Demostración con 3 registros; en el sistema real es el padrón completo de la DGII, que se descarga y se actualiza semanalmente.</p></div>
+                    <div class="field"><label for="c-comercial">Nombre comercial (DGII)</label><input id="c-comercial" type="text" placeholder="Se trae de la DGII al escribir el RNC; editable" autocomplete="off" /></div>
+                    <div class="field ac-field"><label for="c-rnc">RNC / Cédula</label><input id="c-rnc" type="text" placeholder="9 u 11 dígitos" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ac-c-rnc" /><div class="cli-ac-list" id="ac-c-rnc" role="listbox" aria-label="Sugerencias de clientes por documento"></div><span class="hint">Es la llave de detección: si ya existe, el sistema lo reconoce aunque lo escribas con guiones. Si lo escribes, se valida el dígito verificador.</span><p class="padron-note" id="c-rnc-pad">Al escribir el RNC (9 dígitos) se consulta la DGII y se traen la razón social y el nombre comercial tal como aparecen; ambos quedan editables y tu edición no se sobrescribe.</p></div>
                     <div class="field"><label for="c-correo">Correo</label><input id="c-correo" type="email" placeholder="cliente@correo.com" /></div>
                     <div class="field"><label for="c-telefono">Teléfono</label><input id="c-telefono" type="text" placeholder="809-000-0000" /></div>
                     <div class="field"><label for="c-direccion">Dirección</label><input id="c-direccion" type="text" placeholder="Calle, número, sector, ciudad" /></div>
+                    <div class="field"><label for="c-envios">Direcciones de envío por sucursal</label><textarea id="c-envios" rows="3" placeholder="Una por línea: Sucursal Higüey | Av. Principal #10, Higüey | 809-000-0000"></textarea><small style="color:var(--muted);">Formato: nombre de sucursal | dirección | teléfono (opcional). En Nueva factura eliges a qué sucursal enviar.</small></div>
+                    <div class="field"><label for="c-contacto">Contacto comercial</label><input id="c-contacto" type="text" placeholder="Persona de contacto" /></div>
+                    <div class="field"><label for="c-clasificacion">Clasificación</label><select id="c-clasificacion"><option value="">Sin clasificar</option><option>Minorista</option><option>Mayorista</option><option>Distribuidor</option><option>Gubernamental</option><option>VIP</option></select></div>
+                    <div class="field"><label for="c-limite">Límite de crédito RD$</label><input id="c-limite" type="number" min="0" step="0.01" placeholder="0 = sin límite" /></div>
                     <div class="field"><label for="c-notas">Notas (opcional)</label><input id="c-notas" type="text" placeholder="Ej. Cliente frecuente, paga a 30 días…" /></div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
                       <button class="btn primary" id="cli-save" type="button">Guardar cliente para uso futuro</button>
@@ -2919,7 +2969,7 @@ html,body{overflow-x:clip;max-width:100vw}
                 <div class="card-body">
                   <div class="stack" style="gap:12px;">
                     <div class="field"><label for="cp-proveedor">Proveedor *</label><input id="cp-proveedor" type="text" placeholder="Nombre del proveedor" list="prov-names" autocomplete="off" /><span class="hint" id="cp-prov-note">Escribe el nombre: si ya está en el catálogo de Proveedores se usa su ficha; si es nuevo, queda guardado al registrar la compra.</span></div>
-                    <div class="field"><label for="cp-rnc">RNC / Cédula del proveedor</label><input id="cp-rnc" type="text" placeholder="9 u 11 dígitos" autocomplete="off" /><p class="padron-note" id="cp-rnc-pad">Al escribir un RNC (9 dígitos) o una cédula (11) se consulta el padrón de contribuyentes. Demostración con 3 registros; en el sistema real es el padrón completo de la DGII, que se descarga y se actualiza semanalmente.</p></div>
+                    <div class="field"><label for="cp-rnc">RNC / Cédula del proveedor</label><input id="cp-rnc" type="text" placeholder="9 u 11 dígitos" autocomplete="off" /><p class="padron-note" id="cp-rnc-pad">Al escribir el RNC (9 dígitos) se consulta la DGII y se traen la razón social y el nombre comercial tal como aparecen; ambos quedan editables y tu edición no se sobrescribe.</p></div>
                     <div class="field"><label for="cp-fecha">Fecha de la compra</label><input id="cp-fecha" type="date" /></div>
                     <div class="field"><label for="cp-ncf">NCF del comprobante del proveedor *</label><input id="cp-ncf" type="text" placeholder="B0100000001 o E310000000001" style="text-transform:uppercase;" autocomplete="off" /><span class="hint">Serie B en papel (11 caracteres) o e-NCF serie E (13 caracteres), tal como viene en el comprobante del proveedor.</span></div>
                     <div class="field"><label for="cp-tipo">Tipo</label><select id="cp-tipo"><option>Bienes</option><option>Servicios</option><option>Gasto</option></select></div>
@@ -3166,6 +3216,10 @@ html,body{overflow-x:clip;max-width:100vw}
                 </div>
               </div>
             </div>
+            <div class="grid-2" style="margin-top:16px;">
+              <div class="card"><div class="card-head"><h3>Formato 608 · Anulados</h3><span class="sub">Comprobantes anulados del período</span></div><div class="card-body"><div class="kv-list"><div class="kv-row"><span>Registros</span><b id="fis-608-count">0</b></div></div><pre class="txt-preview" id="fis-608-pre">—</pre><div style="margin-top:12px;"><button class="btn primary" type="button" id="fis-dl-608">⬇ Descargar 608 (.txt)</button></div></div></div>
+              <div class="card"><div class="card-head"><h3>Formatos 609 / 623</h3><span class="sub">Pagos al exterior / retenciones del Estado</span></div><div class="card-body"><div class="kv-list"><div class="kv-row"><span>609 registros</span><b id="fis-609-count">0</b></div><div class="kv-row"><span>623 registros</span><b id="fis-623-count">0</b></div></div><pre class="txt-preview" id="fis-609-pre">—</pre><pre class="txt-preview" id="fis-623-pre">—</pre><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn primary" type="button" id="fis-dl-609">⬇ 609 (.txt)</button><button class="btn primary" type="button" id="fis-dl-623">⬇ 623 (.txt)</button></div><p style="color:var(--muted);font-size:12.5px;">Se generan con los registros marcados como pago al exterior o retención del Estado; si no hay, el archivo sale con encabezado y cero registros.</p></div></div>
+            </div>
             <div class="note-box" style="margin-top:16px;"><b>Regla del 607 (Art. 4, Norma General 07-2018):</b> las ventas de consumo (E32) solo se reportan cuando son de <b>RD$50,000 o más</b> y el comprador tiene documento (RNC/cédula); las que quedan fuera se listan arriba con su motivo. El encabezado de cada archivo lleva el código del formato, el RNC de tu empresa, el período en formato AAAAMM y la cantidad de registros — y los totales en pantalla son los mismos del archivo: el cuadre es exacto.</div>
           </section>
 
@@ -3185,7 +3239,7 @@ html,body{overflow-x:clip;max-width:100vw}
                   </div>
                 </div>
                 <div class="field"><label for="pv-nombre">Nombre / Razón social</label><input id="pv-nombre" type="text" placeholder="Nombre del proveedor" /></div>
-                <div class="field"><label for="pv-rnc">RNC / Cédula</label><input id="pv-rnc" type="text" placeholder="9 u 11 dígitos" /><p class="padron-note" id="pv-rnc-pad">Al escribir un RNC (9 dígitos) o una cédula (11) se consulta el padrón de contribuyentes. Demostración con 3 registros; en el sistema real es el padrón completo de la DGII, que se descarga y se actualiza semanalmente.</p></div>
+                <div class="field"><label for="pv-rnc">RNC / Cédula</label><input id="pv-rnc" type="text" placeholder="9 u 11 dígitos" /><p class="padron-note" id="pv-rnc-pad">Al escribir el RNC (9 dígitos) se consulta la DGII y se traen la razón social y el nombre comercial tal como aparecen; ambos quedan editables y tu edición no se sobrescribe.</p></div>
                 <div class="field"><label for="pv-contacto">Persona de contacto</label><input id="pv-contacto" type="text" placeholder="Ej. Ventas" /></div>
                 <div class="field"><label for="pv-correo">Correo</label><input id="pv-correo" type="email" placeholder="proveedor@correo.com" /></div>
                 <div class="field"><label for="pv-telefono">Teléfono</label><input id="pv-telefono" type="text" placeholder="809-000-0000" /></div>
@@ -3703,7 +3757,7 @@ html,body{overflow-x:clip;max-width:100vw}
                     <div class="field full"><label for="cfg-razon">Razón social *</label><input id="cfg-razon" type="text" /></div>
                     <div class="field"><label for="cfg-comercial">Nombre comercial</label><input id="cfg-comercial" type="text" /></div>
                     <div class="field"><label for="cfg-actividad">Actividad económica</label><input id="cfg-actividad" type="text" /></div>
-                    <div class="field"><label for="cfg-rnc">RNC *</label><input id="cfg-rnc" type="text" inputmode="numeric" /></div>
+                    <div class="field"><label for="cfg-rnc">RNC *</label><input id="cfg-rnc" type="text" inputmode="numeric" /><p class="padron-note" id="cfg-rnc-pad">Al escribir el RNC se consulta la DGII y se traen la razón social y el nombre comercial; ambos quedan editables.</p></div>
                     <div class="field"><label for="cfg-clasif">Clasificación DGII</label>
                       <select id="cfg-clasif">
                         <option>Gran contribuyente</option>
@@ -3809,7 +3863,14 @@ html,body{overflow-x:clip;max-width:100vw}
                   </div>
                 </div>
                 <div class="card">
-                  <div class="card-head"><h3>Respaldo · Backup</h3><span class="badge backup" id="backup-count-badge">0 respaldos</span></div>
+                  <div class="card-head"><h3>Configuración ERP</h3><span class="sub">Sucursales, centros de costos, moneda y ejercicio</span></div><div class="card-body"><div class="stack" style="gap:12px;">
+<div class="field"><label for="erp-sucursales">Sucursales de la empresa</label><textarea id="erp-sucursales" rows="2" placeholder="Una por línea: Principal | dirección"></textarea></div>
+<div class="field"><label for="erp-centros">Centros de costos / departamentos</label><textarea id="erp-centros" rows="2" placeholder="Uno por línea: Ventas, Almacén, Administración"></textarea></div>
+<div class="field"><label for="erp-moneda">Moneda</label><select id="erp-moneda"><option value="DOP">DOP · Peso dominicano</option><option value="USD">USD · Dólar</option><option value="EUR">EUR · Euro</option></select></div>
+<div class="field"><label for="erp-tasa">Tasa de cambio (RD$ por US$1)</label><input id="erp-tasa" type="number" min="0" step="0.0001" placeholder="Ej. 60.50" /></div>
+<div class="field"><label for="erp-ejercicio">Ejercicio fiscal</label><input id="erp-ejercicio" type="number" min="2000" max="2100" placeholder="2026" /></div>
+<button class="btn primary" type="button" id="erp-guardar">Guardar configuración ERP</button><p class="msg" id="erp-msg"></p></div></div></div>
+<div class="card"><div class="card-head"><h3>Respaldo · Backup</h3><span class="badge backup" id="backup-count-badge">0 respaldos</span></div>
                   <div class="card-body">
                     <div class="kv-list">
                       <div class="kv-row"><span>Último respaldo</span><b id="backup-last">Ninguno todavía</b></div>
@@ -4752,12 +4813,14 @@ html,body{overflow-x:clip;max-width:100vw}
           if (!c.correo && datos.correo) { c.correo = String(datos.correo).trim(); cambio = true; }
           if (!c.telefono && datos.telefono) { c.telefono = String(datos.telefono).trim(); cambio = true; }
           if (!c.direccion && datos.direccion) { c.direccion = String(datos.direccion).trim(); cambio = true; }
+          if (!c.nombreComercial && datos.nombreComercial) { c.nombreComercial = String(datos.nombreComercial).trim(); cambio = true; }
           if (cambio) c.actualizadoEn = todayIso();
           return { cliente: c, esNuevo: false, completado: cambio };
         }
         var nuevo = {
           id: S.seqCliente++,
           nombre: nombre,
+          nombreComercial: String(datos.nombreComercial || "").trim(),
           rnc: normDoc(datos.rnc || ""),
           correo: String(datos.correo || "").trim(),
           telefono: String(datos.telefono || "").trim(),
@@ -4794,49 +4857,108 @@ html,body{overflow-x:clip;max-width:100vw}
         if (te) te.textContent = "Coincide por " + (det.criterio === "documento" ? "su RNC/cédula" : "su nombre") + ": " + c.nombre + (c.rnc ? " · RNC " + c.rnc : "") + (c.creadoEn ? " · registrado el " + fmtFecha(c.creadoEn) : "") + ". Se usarán sus datos guardados; no se crea un duplicado.";
       }
 
-      /* ==================== CONSULTA DE RNC · PADRÓN DE CONTRIBUYENTES ====================
-         Al escribir un RNC o cédula en el campo de documento (Nueva factura,
-         Clientes, Proveedores y Compras), se consulta el padrón y, si el
-         contribuyente aparece, se rellena su razón social y se muestra su
-         estado. Demostración: el padrón trae 3 contribuyentes reales. En el
-         sistema real el padrón completo de la DGII se descarga de su portal y
-         se actualiza semanalmente; la consulta es local e instantánea. */
+      /* ==================== CONSULTA DE RNC · DGII ====================
+         Al introducir un RNC (Nueva factura, Clientes, Configuración de la
+         empresa, Proveedores y Compras) se consulta el padrón de la DGII y
+         se traen la razón social y el nombre comercial tal como aparecen,
+         rellenando los campos, que quedan EDITABLES: si el usuario editó un
+         campo, la consulta no lo sobrescribe (avisa lo que dice la DGII).
+         Vía desde web estática (CORS abierto, sin clave): API pública del
+         padrón DGII rnc.urbanstockpos.com; respaldo api-dgii.dominicantechnology.com
+         (cupo público). Los 3 RNC de ejemplo del demo se resuelven local. */
       var PADRON_DEMO = {
-        "130000107": { razon: "CONFECCIONES EJEMPLO SRL", estado: "Activo", actividad: "Confecciones textiles" },
-        "130000115": { razon: "COMERCIAL EJEMPLO SRL", estado: "Activo", actividad: "" },
-        "130000123": { razon: "TIENDA EJEMPLO DEMO", estado: "Activo", actividad: "" }
+        "130000107": { razon: "CONFECCIONES EJEMPLO SRL", comercial: "CONFECCIONES EJEMPLO", estado: "Activo", actividad: "Confecciones textiles" },
+        "130000115": { razon: "COMERCIAL EJEMPLO SRL", comercial: "COMERCIAL EJEMPLO", estado: "Activo", actividad: "" },
+        "130000123": { razon: "TIENDA EJEMPLO DEMO", comercial: "TIENDA EJEMPLO", estado: "Activo", actividad: "" }
       };
-      var PADRON_NOTA_DEF = "Al escribir un RNC (9 dígitos) o una cédula (11) se consulta el padrón de contribuyentes. Demostración con 3 registros; en el sistema real es el padrón completo de la DGII, que se descarga y se actualiza semanalmente.";
-      function consultarPadron(doc) { return PADRON_DEMO[normDoc(doc)] || null; }
-      function bindPadron(docId, nombreId, notaId) {
+      var PADRON_NOTA_DEF = "Al escribir el RNC (9 dígitos) se consulta la DGII y se traen la razón social y el nombre comercial tal como aparecen; ambos quedan editables y tu edición no se sobrescribe.";
+      var RNC_CACHE_DGII = {};
+      function normalizarRespuestaDgii(j) {
+        var d = (j && (j.data || j.resultado || j.contribuyente)) || j || {};
+        if (Array.isArray(d)) d = d[0] || {};
+        var razon = String(d.razon_social || d.razonSocial || d.nombre_razon_social || d.nombre || d.razon || "").trim();
+        if (!razon) return null;
+        return {
+          razon: razon,
+          comercial: String(d.nombre_comercial || d.nombreComercial || d.comercial || "").trim(),
+          estado: String(d.estado || d.estado_contribuyente || "").trim(),
+          actividad: String(d.actividadEconomica || d.actividad_economica || d.actividad || "").trim()
+        };
+      }
+      function consultarDgii(doc) {
+        if (PADRON_DEMO[doc]) return Promise.resolve(PADRON_DEMO[doc]);
+        if (RNC_CACHE_DGII[doc]) return Promise.resolve(RNC_CACHE_DGII[doc]);
+        var urls = [
+          "https://rnc.urbanstockpos.com/api/v1/rnc/" + doc,
+          "https://api-dgii.dominicantechnology.com/api/v1/rnc/" + doc
+        ];
+        var i = 0;
+        function intento() {
+          if (i >= urls.length) return Promise.resolve(null);
+          var url = urls[i++];
+          var ctrl = ("AbortController" in window) ? new AbortController() : null;
+          var to = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+          return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (r) {
+            if (to) clearTimeout(to);
+            if (r.status === 404) return intento();
+            if (!r.ok) return intento();
+            return r.json().then(function (j) {
+              var p = normalizarRespuestaDgii(j);
+              if (p) { RNC_CACHE_DGII[doc] = p; return p; }
+              return intento();
+            });
+          }).catch(function () { if (to) clearTimeout(to); return intento(); });
+        }
+        return intento();
+      }
+      function bindPadron(docId, nombreId, notaId, comercialId) {
         var doc = $(docId), nota = $(notaId);
         if (!doc || !nota) return;
         var nom = nombreId ? $(nombreId) : null;
-        var ultimoPadron = "";
+        var com = comercialId ? $(comercialId) : null;
+        var autoNom = "", autoCom = "", token = 0, timer = null, ultimoDoc = "";
+        function rellenar(el, valor, autoPrevio) {
+          if (!el || !valor) return { auto: autoPrevio, omitido: false };
+          var actual = el.value.trim();
+          if (!actual || normNombre(actual) === normNombre(autoPrevio)) {
+            el.value = valor;
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            return { auto: valor, omitido: false };
+          }
+          return { auto: autoPrevio, omitido: normNombre(actual) !== normNombre(valor) };
+        }
         function upd() {
           var d = normDoc(doc.value);
-          if (d.length !== 9 && d.length !== 11) { nota.className = "padron-note"; nota.textContent = PADRON_NOTA_DEF; return; }
-          var p = consultarPadron(d);
-          if (p) {
-            nota.className = "padron-note ok";
-            nota.innerHTML = "✓ <b>Encontrado en el padrón:</b> " + esc(p.razon) + " · Estado: <b>" + esc(p.estado) + "</b>" + (p.actividad ? " · " + esc(p.actividad) : "") + ".";
-            if (nom && (!nom.value.trim() || normNombre(nom.value) === normNombre(ultimoPadron))) {
-              nom.value = p.razon;
-              ultimoPadron = p.razon;
-              nom.dispatchEvent(new Event("input", { bubbles: true }));
+          token++;
+          if (d.length !== 9 && d.length !== 11) { nota.className = "padron-note"; nota.textContent = PADRON_NOTA_DEF; ultimoDoc = ""; return; }
+          if (!validaRnc(d)) { nota.className = "padron-note bad"; nota.textContent = "El documento " + d + " no es válido: revisa los dígitos y el dígito verificador. Puedes escribir la razón social y el nombre comercial a mano."; return; }
+          if (d === ultimoDoc) return;
+          ultimoDoc = d;
+          var miToken = token;
+          nota.className = "padron-note";
+          nota.textContent = "Consultando la DGII…";
+          consultarDgii(d).then(function (p) {
+            if (miToken !== token || normDoc(doc.value) !== d) return;
+            if (!p) {
+              nota.className = "padron-note bad";
+              nota.textContent = "El documento " + d + " no aparece en la DGII o no hubo conexión. Escribe la razón social y el nombre comercial a mano; quedan editables.";
+              return;
             }
-          } else {
-            nota.className = "padron-note bad";
-            nota.textContent = "El documento " + d + " no aparece en el padrón de demostración (solo incluye 3 contribuyentes). En el sistema real se consulta el padrón completo de la DGII.";
-          }
+            var r1 = rellenar(nom, p.razon, autoNom); autoNom = r1.auto;
+            var r2 = rellenar(com, p.comercial, autoCom); autoCom = r2.auto;
+            nota.className = "padron-note ok";
+            nota.innerHTML = "✓ <b>DGII:</b> " + esc(p.razon) + (p.comercial ? " · Nombre comercial: <b>" + esc(p.comercial) + "</b>" : " · Sin nombre comercial en la DGII") + (p.estado ? " · Estado: <b>" + esc(p.estado) + "</b>" : "") + (p.actividad ? " · " + esc(p.actividad) : "") + ". Campos editables." + ((r1.omitido || r2.omitido) ? " <b>No se sobrescribió tu edición.</b>" : "");
+          });
         }
-        doc.addEventListener("input", upd);
+        doc.addEventListener("input", function () { if (timer) clearTimeout(timer); timer = setTimeout(upd, 450); });
         doc.addEventListener("change", upd);
+        doc.addEventListener("blur", upd);
       }
-      bindPadron("f-rnc", "f-cliente", "f-rnc-pad");
-      bindPadron("c-rnc", "c-nombre", "c-rnc-pad");
-      bindPadron("pv-rnc", "pv-nombre", "pv-rnc-pad");
-      bindPadron("cp-rnc", "cp-proveedor", "cp-rnc-pad");
+      bindPadron("f-rnc", "f-cliente", "f-rnc-pad", "f-comercial");
+      bindPadron("c-rnc", "c-nombre", "c-rnc-pad", "c-comercial");
+      bindPadron("cfg-rnc", "cfg-razon", "cfg-rnc-pad", "cfg-comercial");
+      bindPadron("pv-rnc", "pv-nombre", "pv-rnc-pad", null);
+      bindPadron("cp-rnc", "cp-proveedor", "cp-rnc-pad", null);
 
       /* ==================== CLIENTES: SUGERENCIAS AL ESCRIBIR ====================
          Al escribir el nombre (o dígitos del RNC/cédula) aparecen los clientes
@@ -6363,8 +6485,7 @@ html,body{overflow-x:clip;max-width:100vw}
         if (!c) return;
         $("f-cliente").value = c.nombre;
         $("f-rnc").value = c.rnc || "";
-        $("f-enviar").value = c.direccion || "";
-        $("f-telefono").value = c.telefono || "";
+        $("f-telefono").value = c.telefono || ""; llenarSucursalesFactura(c);
         actualizarDetectFactura();
       });
       function actualizarDetectFactura() {
@@ -6392,7 +6513,7 @@ html,body{overflow-x:clip;max-width:100vw}
         var idx = S.clientes.indexOf(c);
         $("f-cliente").value = c.nombre;
         $("f-rnc").value = c.rnc || "";
-        if (c.direccion) $("f-enviar").value = c.direccion;
+        llenarSucursalesFactura(c);
         if (c.telefono) $("f-telefono").value = c.telefono;
         if (idx >= 0) $("f-cliente-sel").value = String(idx);
         actualizarDetectFactura();
@@ -6413,7 +6534,7 @@ html,body{overflow-x:clip;max-width:100vw}
       var fGuardarCli = $("f-guardar-cliente"); if (fGuardarCli) fGuardarCli.addEventListener("click", function () {
         var m = $("f-cliente-msg"); var nombre = $("f-cliente").value.trim();
         if (!nombre) { if (m) { m.className = "msg bad"; m.textContent = "Escribe primero el nombre del cliente."; } return; }
-        var res = asegurarClienteGuardado({ nombre: nombre, rnc: $("f-rnc").value, telefono: $("f-telefono").value, direccion: $("f-enviar").value }, "Manual · Desde factura");
+        var res = asegurarClienteGuardado({ nombre: nombre, nombreComercial: $("f-comercial") ? $("f-comercial").value : "", rnc: $("f-rnc").value, telefono: $("f-telefono").value, direccion: $("f-enviar").value }, "Manual · Desde factura");
         if (m) { m.className = "msg good"; m.textContent = res.esNuevo ? "★ Cliente nuevo guardado para uso futuro: «" + nombre + "» ya aparece en la sección Clientes y en los selectores." : "Ese cliente ya estaba registrado; se usará su ficha guardada, sin duplicar."; }
         fillClienteSelect(); var idx = res.cliente ? S.clientes.indexOf(res.cliente) : -1; if (idx >= 0) $("f-cliente-sel").value = String(idx);
         actualizarDetectFactura(); refreshSeqLabels();
@@ -6424,6 +6545,88 @@ html,body{overflow-x:clip;max-width:100vw}
           return '<option value="' + esc(p.codigo) + '">' + esc(p.descripcion) + "</option>";
         }).join("");
       }
+      /* ----- Códigos en Nueva factura: desplegable al escribir, alta de
+         código nuevo y cambio de precio con confirmación (2026-12-23) ----- */
+      function buscarProductosSugerencias(texto, limite) {
+        var q = String(texto || "").trim().toLowerCase();
+        if (!q) return [];
+        var exactos = [], prefijos = [], parciales = [];
+        S.productos.forEach(function (p) {
+          var cod = String(p.codigo || "").toLowerCase();
+          var desc = String(p.descripcion || "").toLowerCase();
+          if (cod === q) exactos.push(p);
+          else if (cod.indexOf(q) === 0) prefijos.push(p);
+          else if (cod.indexOf(q) !== -1 || desc.indexOf(q) !== -1) parciales.push(p);
+        });
+        return exactos.concat(prefijos).concat(parciales).slice(0, limite || 10);
+      }
+      function aplicarProductoEnLinea(row, p) {
+        row.querySelector(".l-cod").value = p.codigo;
+        row.querySelector(".l-desc").value = p.descripcion;
+        row.querySelector(".l-precio").value = p.precio;
+        row.querySelector(".l-tasa").value = Math.round((p.tasa || 0) * 10000) / 100;
+        var cant = row.querySelector(".l-cant");
+        if (!cant.value) cant.value = 1;
+        var panel = row.querySelector(".l-newprod");
+        if (panel) panel.classList.add("is-hidden");
+        calcForm();
+      }
+      function abrirAltaProducto(row) {
+        var panel = row.querySelector(".l-newprod"); if (!panel) return;
+        var cod = row.querySelector(".l-cod").value.trim();
+        panel.querySelector(".np-cod").textContent = cod;
+        if (!panel.querySelector(".np-desc").value) panel.querySelector(".np-desc").value = row.querySelector(".l-desc").value.trim();
+        if (!panel.querySelector(".np-precio").value) panel.querySelector(".np-precio").value = row.querySelector(".l-precio").value;
+        if (!panel.querySelector(".np-tasa").value) panel.querySelector(".np-tasa").value = row.querySelector(".l-tasa").value || 18;
+        panel.querySelector(".np-msg").textContent = "";
+        panel.classList.remove("is-hidden");
+        panel.querySelector(".np-desc").focus();
+      }
+      function bindProdAutocomplete(input, list, onPick, onNuevo) {
+        if (!input || !list) return;
+        var resultados = [], activo = -1, hideTimer = null;
+        function cerrar() { list.classList.remove("open"); list.innerHTML = ""; resultados = []; activo = -1; input.setAttribute("aria-expanded", "false"); }
+        function pintar() { list.querySelectorAll(".prod-ac-item").forEach(function (el, k) { el.classList.toggle("active", k === activo); }); }
+        function elegir(k) {
+          if (k < resultados.length) { var p = resultados[k]; cerrar(); if (p && onPick) onPick(p); }
+          else { var texto = input.value.trim(); cerrar(); if (texto && onNuevo) onNuevo(texto); }
+        }
+        function mostrar() {
+          var texto = input.value || "";
+          if (!texto.trim()) { cerrar(); return; }
+          if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+          resultados = buscarProductosSugerencias(texto, 10);
+          var hayExacto = resultados.some(function (p) { return String(p.codigo).toLowerCase() === texto.trim().toLowerCase(); });
+          activo = resultados.length ? 0 : 0;
+          var html = resultados.map(function (p, k) {
+            return '<button type="button" class="prod-ac-item' + (k === activo ? " active" : "") + '" role="option" data-pa-pick="' + k + '">' +
+              '<span class="pa-cod">' + esc(p.codigo) + '</span>' +
+              '<span class="pa-main"><span class="pa-desc">' + esc(p.descripcion) + '</span>' +
+              '<span class="pa-sub">ITBIS ' + (Math.round((p.tasa || 0) * 10000) / 100) + '%</span></span>' +
+              '<span class="pa-precio">RD' + money(p.precio) + '</span></button>';
+          }).join("");
+          if (!hayExacto) {
+            html += '<button type="button" class="prod-ac-item nuevo' + (!resultados.length ? " active" : "") + '" data-pa-pick="' + resultados.length + '">＋ Agregar código «' + esc(texto.trim()) + '» como producto nuevo</button>';
+          }
+          list.innerHTML = html;
+          list.classList.add("open"); input.setAttribute("aria-expanded", "true");
+          list.querySelectorAll("[data-pa-pick]").forEach(function (b) {
+            b.addEventListener("mousedown", function (e) { e.preventDefault(); elegir(parseInt(b.getAttribute("data-pa-pick"), 10)); });
+            b.addEventListener("mouseenter", function () { activo = parseInt(b.getAttribute("data-pa-pick"), 10); pintar(); });
+          });
+        }
+        input.addEventListener("input", mostrar);
+        input.addEventListener("focus", mostrar);
+        input.addEventListener("blur", function () { hideTimer = setTimeout(cerrar, 160); });
+        input.addEventListener("keydown", function (e) {
+          if (!list.classList.contains("open")) return;
+          var total = list.querySelectorAll(".prod-ac-item").length;
+          if (e.key === "ArrowDown") { e.preventDefault(); if (total) { activo = (activo + 1) % total; pintar(); } }
+          else if (e.key === "ArrowUp") { e.preventDefault(); if (total) { activo = (activo - 1 + total) % total; pintar(); } }
+          else if (e.key === "Enter") { e.preventDefault(); elegir(activo); }
+          else if (e.key === "Escape") { cerrar(); }
+        });
+      }
       function renumberLines(wrapId) { var w = $(wrapId); if (!w) return; var n = 0; w.querySelectorAll(".line-row").forEach(function (r) { n++; var s = r.querySelector(".line-num"); if (s) s.textContent = n; }); }
       function addLineRow(data) {
         data = data || { codigo: "", descripcion: "", cantidad: "", precio: "", tasa: "" };
@@ -6431,26 +6634,79 @@ html,body{overflow-x:clip;max-width:100vw}
         row.className = "line-row";
         row.innerHTML =
           '<span class="line-num" aria-label="Número de línea"></span>' +
-          '<input class="l-cod" type="text" placeholder="Código" list="prod-codes" value="' + esc(String(data.codigo)) + '">' +
+          '<span class="prod-ac-wrap"><input class="l-cod" type="text" placeholder="Código" autocomplete="off" role="combobox" aria-expanded="false" value="' + esc(String(data.codigo)) + '"><span class="prod-ac-list" role="listbox" aria-label="Sugerencias de códigos"></span></span>' +
           '<input class="l-desc" type="text" placeholder="Descripción" value="' + esc(String(data.descripcion)) + '">' +
           '<input class="l-cant num-in" type="number" min="0" step="any" placeholder="1" value="' + data.cantidad + '">' +
           '<input class="l-precio num-in" type="number" min="0" step="any" placeholder="0.00" value="' + data.precio + '">' +
           '<span class="l-itbis-wrap"><input class="l-tasa num-in" type="number" min="0" step="any" placeholder="18" value="' + data.tasa + '" aria-label="ITBIS %"><span aria-hidden="true">%</span></span>' +
           '<span class="l-importe">RD$0.00</span>' +
-          '<button class="line-del" type="button" aria-label="Quitar línea">×</button>';
+          '<button class="line-del" type="button" aria-label="Quitar línea">×</button>' +
+          '<span class="l-newprod is-hidden"><b>Código nuevo <span class="np-cod"></span>:</b>' +
+          '<input class="np-desc" type="text" placeholder="Descripción del producto">' +
+          '<input class="np-precio" type="number" min="0" step="any" placeholder="Precio RD$">' +
+          '<input class="np-tasa" type="number" min="0" step="any" placeholder="ITBIS %" aria-label="ITBIS %">' +
+          '<button class="btn small primary np-guardar" type="button">Guardar producto</button>' +
+          '<button class="btn small np-cancelar" type="button">Cancelar</button>' +
+          '<span class="np-msg"></span></span>';
         row.querySelector(".line-del").addEventListener("click", function () {
           row.remove();
           if (!$("lines").children.length) addLineRow();
           renumberLines("lines");
           calcForm();
         });
+        bindProdAutocomplete(row.querySelector(".l-cod"), row.querySelector(".prod-ac-list"),
+          function (p) { aplicarProductoEnLinea(row, p); var c = row.querySelector(".l-cant"); c.focus(); c.select(); },
+          function () { abrirAltaProducto(row); });
         row.querySelector(".l-cod").addEventListener("change", function () {
           var code = row.querySelector(".l-cod").value.trim();
+          if (!code) { calcForm(); return; }
           var p = S.productos.filter(function (x) { return x.codigo === code; })[0];
-          if (p) {
-            row.querySelector(".l-desc").value = p.descripcion;
+          if (p) aplicarProductoEnLinea(row, p);
+          else abrirAltaProducto(row);
+          calcForm();
+        });
+        row.querySelector(".np-cancelar").addEventListener("click", function () {
+          row.querySelector(".l-newprod").classList.add("is-hidden");
+        });
+        row.querySelector(".np-guardar").addEventListener("click", function () {
+          var panel = row.querySelector(".l-newprod");
+          var cod = row.querySelector(".l-cod").value.trim();
+          var desc = panel.querySelector(".np-desc").value.trim();
+          var precio = parseFloat(panel.querySelector(".np-precio").value);
+          var tasaPct = parseFloat(panel.querySelector(".np-tasa").value);
+          if (isNaN(tasaPct)) tasaPct = 18;
+          if (!cod || !desc || isNaN(precio) || precio < 0) {
+            panel.querySelector(".np-msg").textContent = "Escribe descripción y precio para guardar el producto.";
+            return;
+          }
+          var existente = S.productos.filter(function (x) { return x.codigo === cod; })[0];
+          var prod = existente || { codigo: cod, descripcion: desc, variaciones: "", precio: precio, costo: 0, stock: 0, stockMin: 5, tasa: tasaPct / 100 };
+          if (!existente) S.productos.push(prod);
+          fillProdDatalist();
+          if (typeof renderProductos === "function") renderProductos();
+          guardarEspacio();
+          aplicarProductoEnLinea(row, prod);
+          var m = $("emit-msg");
+          if (m) { m.className = "msg good"; m.textContent = "★ Producto nuevo guardado en Productos: código " + cod + " · " + desc + " · RD" + money(precio) + ". La próxima vez aparecerá en el desplegable."; }
+          var cant2 = row.querySelector(".l-cant"); cant2.focus(); cant2.select();
+        });
+        row.querySelector(".l-precio").addEventListener("change", function () {
+          var cod = row.querySelector(".l-cod").value.trim();
+          var p = S.productos.filter(function (x) { return x.codigo === cod; })[0];
+          var nuevo = parseFloat(row.querySelector(".l-precio").value);
+          if (!p || isNaN(nuevo) || nuevo < 0 || Math.abs(nuevo - p.precio) < 0.005) { calcForm(); return; }
+          var ok = window.confirm("Cambiaste el precio de «" + p.descripcion + "» (código " + p.codigo + ") de RD" + money(p.precio) + " a RD" + money(nuevo) + ".\n\n¿Guardar RD" + money(nuevo) + " como último precio asignado de este producto? La próxima factura lo traerá con ese precio.");
+          if (ok) {
+            p.precio = nuevo;
+            fillProdDatalist();
+            if (typeof renderProductos === "function") renderProductos();
+            guardarEspacio();
+            var m = $("emit-msg");
+            if (m) { m.className = "msg good"; m.textContent = "Precio actualizado: código " + p.codigo + " quedó en RD" + money(nuevo) + " como último precio asignado."; }
+          } else {
             row.querySelector(".l-precio").value = p.precio;
-            row.querySelector(".l-tasa").value = Math.round(p.tasa * 10000) / 100;
+            var m2 = $("emit-msg");
+            if (m2) { m2.className = "msg"; m2.textContent = "Cambio de precio cancelado: la línea volvió a RD" + money(p.precio) + " y el producto no se modificó."; }
           }
           calcForm();
         });
@@ -6521,7 +6777,21 @@ html,body{overflow-x:clip;max-width:100vw}
       }
       $("add-line").addEventListener("click", agregarLineaRapida);
       var quickAdd = $("f-quick-add");
-      if (quickAdd) quickAdd.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); agregarLineaRapida(); } });
+      bindProdAutocomplete(quickAdd, $("ac-quick-prod"),
+        function (p) {
+          quickAdd.value = p.codigo;
+          agregarLineaRapida();
+        },
+        function (texto) {
+          quickAdd.value = "";
+          var rows = $("lines").querySelectorAll(".line-row");
+          var unicaVacia = rows.length === 1 && !rows[0].querySelector(".l-cod").value.trim() && !rows[0].querySelector(".l-desc").value.trim();
+          if (!unicaVacia) addLineRow();
+          var rows2 = $("lines").querySelectorAll(".line-row");
+          var last = rows2[rows2.length - 1];
+          last.querySelector(".l-cod").value = texto;
+          abrirAltaProducto(last);
+        });
       var btnBorrador = $("f-guardar-borrador");
       if (btnBorrador) btnBorrador.addEventListener("click", function () {
         S.borradorPendiente = snapshotForm();
@@ -6536,7 +6806,7 @@ html,body{overflow-x:clip;max-width:100vw}
         S.facturaOvSel = [];
         var fo = $("f-orden"); if (fo) fo.removeAttribute("data-ov-auto");
         var fovm = $("f-ov-msg"); if (fovm) fovm.textContent = "";
-        ["f-cliente", "f-rnc", "f-enviar", "f-telefono", "f-vendedor", "f-orden", "f-vence"].forEach(function (id) { $(id).value = ""; });
+        ["f-cliente", "f-comercial", "f-rnc", "f-enviar", "f-telefono", "f-vendedor", "f-orden", "f-vence"].forEach(function (id) { $(id).value = ""; });
         $("f-cliente-sel").value = "";
         $("f-terminos").value = "Crédito 30 días";
         $("f-tipo").value = "E31";
@@ -6565,7 +6835,7 @@ html,body{overflow-x:clip;max-width:100vw}
           if (detPre.cliente) correoCli = detPre.cliente.correo || "";
         }
         /* Detección: si el cliente es nuevo, se guarda solo con sus datos generales para uso futuro */
-        var cliRes = asegurarClienteGuardado({ nombre: clienteNombre, rnc: rncCli, correo: correoCli, telefono: $("f-telefono").value.trim(), direccion: $("f-enviar").value.trim() }, "Factura");
+        var cliRes = asegurarClienteGuardado({ nombre: clienteNombre, nombreComercial: $("f-comercial") ? $("f-comercial").value.trim() : "", rnc: rncCli, correo: correoCli, telefono: $("f-telefono").value.trim(), direccion: $("f-enviar").value.trim() }, "Factura");
         if (cliRes.cliente) { if (!correoCli) correoCli = cliRes.cliente.correo || ""; if (!rncCli && cliRes.cliente.rnc) rncCli = cliRes.cliente.rnc; }
         /* Órdenes de venta elegidas: deben seguir ABIERTAS y ser todas de este mismo cliente. */
         var ovSelObjs = S.facturaOvSel.map(function (n) { return ordenVentaPorNumero(n); }).filter(Boolean);
@@ -6592,7 +6862,7 @@ html,body{overflow-x:clip;max-width:100vw}
           orden_no: ovSelObjs.length ? ovSelObjs.map(function (o) { return padOv(o.numero); }).join(", ") : $("f-orden").value.trim(),
           terminos: $("f-terminos").value,
           fecha_vencimiento: $("f-vence").value || "",
-          cliente: { nombre: clienteNombre, rnc: rncCli, correo: correoCli, telefono: $("f-telefono").value.trim(), enviar_a: $("f-enviar").value.trim() },
+          cliente: { nombre: clienteNombre, nombreComercial: $("f-comercial") ? $("f-comercial").value.trim() : "", rnc: rncCli, correo: correoCli, telefono: $("f-telefono").value.trim(), enviar_a: $("f-enviar").value.trim(), sucursal: (function(){var sel=$("f-sucursal"); var d=sel && sel._lista ? sel._lista[parseInt(sel.value,10)] : null; return d ? (d.nombre||"") : "";})() },
           venceNcf: "2028-12-31",
           empresa: JSON.parse(JSON.stringify(S.empresa)),
           lineas: lines
@@ -6615,14 +6885,46 @@ html,body{overflow-x:clip;max-width:100vw}
       }
       $("emit").addEventListener("click", function () { emitirFactura({ abrir: true }); });
 
+      
+      /* ===== Direcciones de envío por sucursal + datos ERP del cliente ===== */
+      function direccionesEnvioCliente(c) {
+        var lista = [];
+        if (c && Array.isArray(c.direccionesEnvio)) lista = c.direccionesEnvio.filter(function(d){return d && (d.nombre || d.direccion);});
+        if (!lista.length && c && c.direccion) lista = [{ nombre: "Principal", direccion: c.direccion, telefono: c.telefono || "" }];
+        return lista;
+      }
+      function textoDireccionEnvio(d) { return [d.nombre, d.direccion, d.telefono].filter(Boolean).join(", "); }
+      function parseDireccionesEnvio(txt) {
+        return String(txt || "").split(/\n+/).map(function(l){ var p=l.split("|").map(function(x){return x.trim();}); return { nombre:p[0]||"", direccion:p[1]||p[0]||"", telefono:p[2]||"" }; }).filter(function(d){return d.nombre || d.direccion;});
+      }
+      function llenarSucursalesFactura(c) {
+        var sel = $("f-sucursal"); if (!sel) return;
+        var lista = direccionesEnvioCliente(c);
+        sel.innerHTML = '<option value="">Dirección principal / escribir abajo</option>' + lista.map(function(d,i){ return '<option value="'+i+'">'+esc(d.nombre || ("Sucursal "+(i+1)))+(d.direccion ? " · "+esc(d.direccion) : "")+'</option>'; }).join("");
+        sel._lista = lista;
+        if (lista.length) { sel.value = "0"; $("f-enviar").value = textoDireccionEnvio(lista[0]); }
+      }
+      document.addEventListener("change", function(ev){
+        if (ev.target && ev.target.id === "f-sucursal") { var sel=ev.target; var d=(sel._lista||[])[parseInt(sel.value,10)]; if (d) $("f-enviar").value = textoDireccionEnvio(d); }
+        if (ev.target && ev.target.id === "erp-guardar") {}
+      });
+      document.addEventListener("click", function(ev){
+        if (ev.target && ev.target.id === "erp-guardar") {
+          S.erpConfig = { sucursales: parseDireccionesEnvio($("erp-sucursales").value), centrosCostos: String($("erp-centros").value||"").split(/\n+/).map(function(x){return x.trim();}).filter(Boolean), moneda: $("erp-moneda").value, tasaCambio: parseFloat($("erp-tasa").value)||0, ejercicioFiscal: parseInt($("erp-ejercicio").value,10)||null };
+          if (typeof saveState === "function") saveState(); if (typeof guardarEstado === "function") guardarEstado();
+          var m=$("erp-msg"); if(m){m.className="msg good"; m.textContent="✓ Configuración ERP guardada en este espacio.";}
+        }
+      });
+      function cargarErpConfig() { var e=S.erpConfig||{}; var a=$("erp-sucursales"); if(!a) return; a.value=(e.sucursales||[]).map(function(d){return [d.nombre,d.direccion,d.telefono].filter(Boolean).join(" | ");}).join("\n"); $("erp-centros").value=(e.centrosCostos||[]).join("\n"); if(e.moneda)$("erp-moneda").value=e.moneda; $("erp-tasa").value=e.tasaCambio||""; $("erp-ejercicio").value=e.ejercicioFiscal||""; }
+
       /* ==================== CLIENTES ==================== */
       var cliEdit = -1;
       function cargarClienteEnForm(i) {
         var c = S.clientes[i]; if (!c) return;
         cliEdit = i;
-        $("c-nombre").value = c.nombre; $("c-rnc").value = c.rnc || "";
+        $("c-nombre").value = c.nombre; var cc0 = $("c-comercial"); if (cc0) cc0.value = c.nombreComercial || ""; $("c-rnc").value = c.rnc || "";
         $("c-correo").value = c.correo || ""; $("c-telefono").value = c.telefono || "";
-        $("c-direccion").value = c.direccion || ""; var nt = $("c-notas"); if (nt) nt.value = c.notas || "";
+        $("c-direccion").value = c.direccion || ""; var nt = $("c-notas"); if (nt) nt.value = c.notas || ""; var ce=$("c-envios"); if(ce) ce.value=direccionesEnvioCliente(c).map(function(d){return [d.nombre,d.direccion,d.telefono].filter(Boolean).join(" | ");}).join("\n"); var cct=$("c-contacto"); if(cct)cct.value=c.contacto||""; var ccl=$("c-clasificacion"); if(ccl)ccl.value=c.clasificacion||""; var cli2=$("c-limite"); if(cli2)cli2.value=c.limiteCredito||"";
         $("cli-form-title").textContent = "Editar cliente";
         var bd = $("cli-form-badge"); if (bd) { bd.textContent = "REGISTRADO"; bd.className = "badge registrado"; }
         $("cli-save").textContent = "Guardar cambios";
@@ -6683,8 +6985,11 @@ html,body{overflow-x:clip;max-width:100vw}
           if (c.telefono) datos.push("<b>Tel.:</b> " + esc(c.telefono));
           if (c.direccion) datos.push("<b>Dir.:</b> " + esc(c.direccion));
           if (c.notas) datos.push("<b>Notas:</b> " + esc(c.notas));
+          var _dirs=direccionesEnvioCliente(c); if(_dirs.length) datos.push("<b>Sucursales de envío:</b> " + _dirs.map(function(d){return esc(d.nombre||d.direccion);}).join(", "));
+          if (c.clasificacion) datos.push("<b>Clasificación:</b> " + esc(c.clasificacion));
+          if (c.limiteCredito) datos.push("<b>Límite crédito:</b> " + money(c.limiteCredito));
           var badge = clienteEsNuevoHoy(c) ? ' <span class="badge nuevo">★ NUEVO</span>' : ' <span class="badge registrado">REGISTRADO</span>';
-          return '<tr><td data-l="Cliente"><div class="cli-main"><span class="cli-avatar">' + esc(initials(c.nombre)) + '</span><span><span class="cli-name">' + esc(c.nombre) + '</span>' + badge + '<br /><span class="cli-sub">' + (c.origen ? "Origen: " + esc(c.origen) : "Catálogo") + '</span></span></div></td>' +
+          return '<tr><td data-l="Cliente"><div class="cli-main"><span class="cli-avatar">' + esc(initials(c.nombre)) + '</span><span><span class="cli-name">' + esc(c.nombre) + '</span>' + badge + '<br /><span class="cli-sub">' + (c.nombreComercial ? esc(c.nombreComercial) + " · " : "") + (c.origen ? "Origen: " + esc(c.origen) : "Catálogo") + '</span></span></div></td>' +
             '<td data-l="RNC / Cédula" class="mono">' + (c.rnc ? esc(c.rnc) : '<span class="badge sin-doc">SIN DOCUMENTO</span>') + '</td>' +
             '<td data-l="Datos generales"><div class="cli-datos">' + (datos.length ? datos.join("<br />") : "— Sin correo, teléfono ni dirección —") + '</div></td>' +
             '<td data-l="Registrado">' + (c.creadoEn ? fmtFecha(c.creadoEn) : "—") + (c.actualizadoEn && c.actualizadoEn !== c.creadoEn ? '<br /><span style="color:var(--muted);font-size:11.5px;">Editado: ' + fmtFecha(c.actualizadoEn) + "</span>" : "") + '</td>' +
@@ -6700,7 +7005,7 @@ html,body{overflow-x:clip;max-width:100vw}
             var c = S.clientes[parseInt(b.getAttribute("data-cli-fact"), 10)]; if (!c) return;
             showPage("nueva-factura");
             var idx = S.clientes.indexOf(c); $("f-cliente-sel").value = String(idx);
-            $("f-cliente").value = c.nombre; $("f-rnc").value = c.rnc || ""; $("f-enviar").value = c.direccion || "";
+            $("f-cliente").value = c.nombre; $("f-rnc").value = c.rnc || ""; llenarSucursalesFactura(c);
             actualizarDetectFactura();
           });
         });
@@ -6725,7 +7030,7 @@ html,body{overflow-x:clip;max-width:100vw}
       }
       function resetCliForm() {
         cliEdit = -1;
-        ["c-nombre", "c-rnc", "c-correo", "c-telefono", "c-direccion", "c-notas"].forEach(function (id) { var el = $(id); if (el) el.value = ""; });
+        ["c-nombre", "c-comercial", "c-rnc", "c-correo", "c-telefono", "c-direccion", "c-notas", "c-envios", "c-contacto", "c-clasificacion", "c-limite"].forEach(function (id) { var el = $(id); if (el) el.value = ""; });
         var cnp = $("c-rnc-pad"); if (cnp) { cnp.className = "padron-note"; cnp.textContent = PADRON_NOTA_DEF; }
         $("cli-form-title").textContent = "Agregar cliente";
         var bd = $("cli-form-badge"); if (bd) { bd.textContent = "NUEVO"; bd.className = "badge nuevo"; }
@@ -6746,7 +7051,7 @@ html,body{overflow-x:clip;max-width:100vw}
       bindClienteAutocomplete("c-nombre", "ac-c-nombre", aplicarClienteEnFormClientes);
       bindClienteAutocomplete("c-rnc", "ac-c-rnc", aplicarClienteEnFormClientes);
       var cliDetEdit = $("cli-detect-edit"); if (cliDetEdit) cliDetEdit.addEventListener("click", function () { var det = detectarCliente({ nombre: $("c-nombre").value, rnc: $("c-rnc").value }); if (det.cliente) cargarClienteEnForm(S.clientes.indexOf(det.cliente)); });
-      var cliDetUse = $("cli-detect-use"); if (cliDetUse) cliDetUse.addEventListener("click", function () { var det = detectarCliente({ nombre: $("c-nombre").value, rnc: $("c-rnc").value }); if (!det.cliente) return; var c = det.cliente; $("c-nombre").value = c.nombre; $("c-rnc").value = c.rnc || ""; $("c-correo").value = c.correo || ""; $("c-telefono").value = c.telefono || ""; $("c-direccion").value = c.direccion || ""; var nt = $("c-notas"); if (nt) nt.value = c.notas || ""; cargarClienteEnForm(S.clientes.indexOf(c)); });
+      var cliDetUse = $("cli-detect-use"); if (cliDetUse) cliDetUse.addEventListener("click", function () { var det = detectarCliente({ nombre: $("c-nombre").value, rnc: $("c-rnc").value }); if (!det.cliente) return; var c = det.cliente; $("c-nombre").value = c.nombre; var cc1 = $("c-comercial"); if (cc1) cc1.value = c.nombreComercial || ""; $("c-rnc").value = c.rnc || ""; $("c-correo").value = c.correo || ""; $("c-telefono").value = c.telefono || ""; $("c-direccion").value = c.direccion || ""; var nt = $("c-notas"); if (nt) nt.value = c.notas || ""; cargarClienteEnForm(S.clientes.indexOf(c)); });
       $("cli-save").addEventListener("click", function () {
         var msg = $("cli-msg");
         var nombre = $("c-nombre").value.trim();
@@ -6773,10 +7078,11 @@ html,body{overflow-x:clip;max-width:100vw}
         var data = {
           id: previo && previo.id ? previo.id : S.seqCliente++,
           nombre: nombre,
+          nombreComercial: $("c-comercial") ? $("c-comercial").value.trim() : "",
           rnc: rnc,
           correo: $("c-correo").value.trim(),
           telefono: $("c-telefono").value.trim(),
-          direccion: $("c-direccion").value.trim(),
+          direccion: $("c-direccion").value.trim(), direccionesEnvio: parseDireccionesEnvio($("c-envios") ? $("c-envios").value : ""), contacto: $("c-contacto") ? $("c-contacto").value.trim() : "", clasificacion: $("c-clasificacion") ? $("c-clasificacion").value : "", limiteCredito: parseFloat($("c-limite") ? $("c-limite").value : 0) || 0,
           notas: $("c-notas") ? $("c-notas").value.trim() : "",
           creadoEn: previo && previo.creadoEn ? previo.creadoEn : todayIso(),
           actualizadoEn: todayIso(),
@@ -8089,6 +8395,10 @@ html,body{overflow-x:clip;max-width:100vw}
         var texto = [["607", rncEmisor(), periodo.replace("-", ""), lineas.length].join("|")].concat(lineas).join("\n") + "\n";
         return { texto: texto, registros: lineas.length, monto: monto, itbis: itbis, total: round2(monto + itbis), excluidas: excl };
       }
+      
+      function generar608(periodo){ var lineas=[]; S.facturas.forEach(function(f){ if(periodoDe(f.fecha)!==periodo||f.estado!=="ANULADA")return; lineas.push([f.ncf,fechaF(f.fecha),f.motivo||"Anulada"].join("|")); }); (S.notas||[]).forEach(function(n){ if(periodoDe(n.fecha)===periodo&&n.estado==="ANULADA") lineas.push([n.ncf,fechaF(n.fecha),n.motivo||"Anulada"].join("|")); }); return {texto:[["608",rncEmisor(),periodo.replace("-",""),lineas.length].join("|")].concat(lineas).join("\n")+"\n",registros:lineas.length}; }
+      function generar609(periodo){ var lineas=[]; (S.gastos||[]).concat(S.compras||[]).forEach(function(g){ if(periodoDe(g.fecha)!==periodo) return; if(!(g.pagoExterior||g.exterior||/exterior/i.test(g.tipo||g.concepto||"")))return; lineas.push([normDoc(g.rnc),g.ncf||"",fechaF(g.fecha),fmtF(g.monto||0)].join("|")); }); return {texto:[["609",rncEmisor(),periodo.replace("-",""),lineas.length].join("|")].concat(lineas).join("\n")+"\n",registros:lineas.length}; }
+      function generar623(periodo){ var lineas=[]; (S.gastos||[]).concat(S.compras||[]).forEach(function(g){ if(periodoDe(g.fecha)!==periodo) return; var r=g.retencionEstado||g.retencion||0; if(!r)return; lineas.push([normDoc(g.rnc),g.ncf||"",fechaF(g.fecha),fmtF(r)].join("|")); }); return {texto:[["623",rncEmisor(),periodo.replace("-",""),lineas.length].join("|")].concat(lineas).join("\n")+"\n",registros:lineas.length}; }
       function exclHtml(lista, vacioTxt) {
         if (!lista.length) return '<p style="color:var(--muted);margin:4px 0 0;">' + vacioTxt + "</p>";
         return lista.map(function (x) { return '<div class="excl-row"><b>' + esc(x.ref) + '</b><br /><span style="color:var(--muted);">' + esc(x.motivo) + "</span></div>"; }).join("");
@@ -8099,7 +8409,7 @@ html,body{overflow-x:clip;max-width:100vw}
         if (!inp.value) inp.value = S.fiscalPeriodo || todayIso().slice(0, 7);
         var periodo = inp.value;
         S.fiscalPeriodo = periodo;
-        var g606 = generar606(periodo), g607 = generar607(periodo);
+        var g606 = generar606(periodo), g607 = generar607(periodo), g608=generar608(periodo), g609=generar609(periodo), g623=generar623(periodo); S.fiscal608=g608; S.fiscal609=g609; S.fiscal623=g623; if($("fis-608-count")){$("fis-608-count").textContent=g608.registros;$("fis-608-pre").textContent=g608.texto;$("fis-609-count").textContent=g609.registros;$("fis-609-pre").textContent=g609.texto;$("fis-623-count").textContent=g623.registros;$("fis-623-pre").textContent=g623.texto;}
         S.fiscal606 = g606; S.fiscal607 = g607;
         $("fis-606-count").textContent = g606.registros;
         $("fis-606-monto").textContent = money(g606.monto);
@@ -8119,6 +8429,7 @@ html,body{overflow-x:clip;max-width:100vw}
       var fisGen = $("fis-generar"); if (fisGen) fisGen.addEventListener("click", renderFiscales);
       var fisMes = $("fis-mes"); if (fisMes) fisMes.addEventListener("change", renderFiscales);
       var fisDl606 = $("fis-dl-606"); if (fisDl606) fisDl606.addEventListener("click", function () { if (!S.fiscal606) renderFiscales(); downloadBlob(new Blob([S.fiscal606.texto], { type: "text/plain;charset=utf-8" }), "606-" + rncEmisor() + "-" + (S.fiscalPeriodo || "").replace("-", "") + ".txt"); });
+      ["608","609","623"].forEach(function(cod){ var b=$("fis-dl-"+cod); if(b) b.addEventListener("click",function(){ if(!S["fiscal"+cod]) renderFiscales(); downloadBlob(new Blob([S["fiscal"+cod].texto],{type:"text/plain;charset=utf-8"}),cod+"-"+rncEmisor()+"-"+(S.fiscalPeriodo||"").replace("-","")+".txt"); }); });
       var fisDl607 = $("fis-dl-607"); if (fisDl607) fisDl607.addEventListener("click", function () { if (!S.fiscal607) renderFiscales(); downloadBlob(new Blob([S.fiscal607.texto], { type: "text/plain;charset=utf-8" }), "607-" + rncEmisor() + "-" + (S.fiscalPeriodo || "").replace("-", "") + ".txt"); });
 
       /* ==================== REPORTES ==================== */
@@ -8169,7 +8480,7 @@ html,body{overflow-x:clip;max-width:100vw}
       }
 
       /* ==================== CONFIGURACIÓN ==================== */
-      function renderConfig() {
+      function renderConfig() { try{cargarErpConfig();}catch(e){}
         ["E31","E32","E33","E34"].forEach(function (t) {
           var r0 = rangoSeq(t);
           var px0 = $("cfg-seq-" + t + "-prox"); if (px0 && document.activeElement !== px0) px0.value = S.seqEcf[t] || 1;
@@ -9170,7 +9481,7 @@ html,body{overflow-x:clip;max-width:100vw}
           vendedor: $("f-vendedor").value.trim(), estado: "EMITIDA", pagada: false, pagos: [], marcaPendiente: false, motivo: "",
           orden_no: $("f-orden").value.trim(), terminos: $("f-terminos").value,
           fecha_vencimiento: $("f-vence").value || "",
-          cliente: { nombre: $("f-cliente").value.trim() || "Consumidor final", rnc: $("f-rnc").value.trim(), correo: "", telefono: $("f-telefono").value.trim(), enviar_a: $("f-enviar").value.trim() },
+          cliente: { nombre: $("f-cliente").value.trim() || "Consumidor final", rnc: $("f-rnc").value.trim(), correo: "", telefono: $("f-telefono").value.trim(), enviar_a: $("f-enviar").value.trim(), sucursal: (function(){var sel=$("f-sucursal"); var d=sel && sel._lista ? sel._lista[parseInt(sel.value,10)] : null; return d ? (d.nombre||"") : "";})() },
           venceNcf: "2028-12-31",
           empresa: S.empresa ? JSON.parse(JSON.stringify(S.empresa)) : null,
           lineas: lines.length ? lines : [{ codigo: "", descripcion: "(Sin líneas todavía)", referencia: "", cantidad: 0, precio: 0, tasa: 0.18 }]
