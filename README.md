@@ -26,3 +26,21 @@ Versión web pública de HST para probar el programa en el navegador:
   claves que uses en otros lugares.
 - Cada navegador/equipo tiene su propio administrador y sus propios
   datos; no se sincronizan entre equipos.
+
+## Caja cifrada (datos reales, solo con tu clave)
+
+- El archivo `caja.json` guarda los datos reales de la empresa **cifrados**
+  (AES-GCM con clave derivada por PBKDF2, 600.000 vueltas). En el
+  repositorio solo hay texto cifrado: sin la clave de la caja no se puede
+  leer ningún cliente, monto ni factura.
+- Para entrar: en la pantalla de acceso (o en **Configuración → Caja
+  cifrada**) escribe la clave de la caja y pulsa **«Abrir mi caja
+  cifrada»**. Se descifra solo en tu navegador y nada queda guardado en
+  claro. La clave nunca va en el repositorio ni en el código.
+- **Si pierdes la clave, la caja no se puede abrir.** No hay recuperación:
+  guárdala donde solo tú sepas.
+- **Actualizar la caja** cuando haya facturas nuevas: entra a la caja,
+  pulsa **«Descargar caja actualizada»** y sube ese archivo a GitHub
+  reemplazando `caja.json`. Los cambios hechos dentro de la caja no se
+  guardan solos: si sales sin descargar y subir, la caja sigue como estaba.
+- El modo demo sigue separado, con datos de ejemplo.

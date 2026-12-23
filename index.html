@@ -1772,6 +1772,17 @@ html,body{overflow-x:clip;max-width:100vw}
             <p class="msg" id="login-msg"></p>
           </form>
 
+          <div style="margin-top:22px;border-top:1px solid #d7e3e8;padding-top:18px;">
+            <p style="margin:0 0 6px;font-weight:800;">Mi caja cifrada</p>
+            <p style="margin:0 0 12px;font-size:13px;color:#5b7280;">Tus datos reales viajan cifrados y solo se abren en tu navegador con tu clave de caja. Sin la clave no se ve nada. Si pierdes la clave, la caja no se puede abrir.</p>
+            <div class="field">
+              <label for="caja-pass">Clave de la caja</label>
+              <input id="caja-pass" type="password" placeholder="Clave de la caja" autocomplete="off" />
+            </div>
+            <button class="btn primary block" type="button" id="btn-abrir-caja">Abrir mi caja cifrada</button>
+            <p class="msg" id="caja-msg"></p>
+          </div>
+
           <p id="auth-alt" style="margin:14px 0 0;text-align:center;font-size:14px;color:#5b7280;">¿Primera vez? <button type="button" id="btn-ir-crear-admin" style="background:none;border:0;padding:0;color:#0b7285;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;">Crear cuenta de administrador</button></p>
 
           <form class="auth-form is-hidden" id="form-cambio" autocomplete="off" style="margin-top:18px;">
@@ -1968,6 +1979,7 @@ html,body{overflow-x:clip;max-width:100vw}
 
           <div class="solo-ver-bar is-hidden" id="solo-ver-bar">Estás en modo <b>solo ver</b>: puedes revisar todo, pero no se guardan cambios en tu espacio.</div>
           <div class="solo-ver-bar is-hidden" id="demo-bar" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;"><span><b>DEMO</b> — datos de ejemplo, no es tu empresa real. Nada de lo que hagas aquí toca tu espacio ni se emite a la DGII.</span><button class="btn" type="button" id="btn-salir-demo">Salir del demo</button></div>
+          <div class="solo-ver-bar is-hidden" id="caja-bar" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;"><span><b>CAJA CIFRADA</b> — estás viendo tus datos reales, descifrados solo en este navegador. Nada se guarda en claro aquí; para actualizar la caja, descarga la caja actualizada y súbela reemplazando el archivo.</span><span style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn" type="button" id="btn-descargar-caja">Descargar caja actualizada</button><button class="btn" type="button" id="btn-salir-caja">Salir de la caja</button></span></div>
 
           <!-- ========== PÁGINA: PANEL ========== -->
           <section class="page" data-page="panel">
@@ -3725,6 +3737,21 @@ html,body{overflow-x:clip;max-width:100vw}
                   </div>
                 </div>
                 <div class="card">
+                  <div class="card-head"><h3>Caja cifrada</h3><span class="sub">Tus datos reales, solo con tu clave</span></div>
+                  <div class="card-body">
+                    <p style="margin:0 0 14px;font-size:13px;color:var(--muted);">Tu empresa real está guardada cifrada (AES-GCM). Escribe tu clave de caja y se abre solo en este navegador; sin la clave no se ve nada, y nada queda guardado en claro. <b>Si pierdes la clave, la caja no se puede abrir.</b> Cuando haya facturas nuevas, entra a la caja, pulsa «Descargar caja actualizada» y sube ese archivo reemplazando <span class="mono">caja.json</span> en GitHub.</p>
+                    <div class="field" style="margin-bottom:12px;">
+                      <label for="cfg-caja-pass">Clave de la caja</label>
+                      <input id="cfg-caja-pass" type="password" placeholder="Clave de la caja" autocomplete="off" />
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <button class="btn primary" id="btn-abrir-caja-cfg" type="button">Abrir mi caja cifrada</button>
+                      <button class="btn" id="btn-descargar-caja-cfg" type="button">Descargar caja actualizada</button>
+                    </div>
+                    <p class="msg" id="cfg-caja-msg"></p>
+                  </div>
+                </div>
+                <div class="card">
                   <div class="card-head"><h3>Modo demo</h3><span class="sub">Para enseñar el sistema</span></div>
                   <div class="card-body">
                     <p style="margin:0 0 14px;font-size:13px;color:var(--muted);">Entra a un espacio de ejemplo con datos ficticios, marcado <b>DEMO</b>. Tu empresa real no se toca y nada se emite a la DGII. Al salir vuelves a tu espacio tal como estaba.</p>
@@ -5083,6 +5110,8 @@ html,body{overflow-x:clip;max-width:100vw}
       var ESPACIO_PREFIX = "hst.espacio.v1.";
       var SESION = null;
       var MODO_DEMO = false;
+      var MODO_CAJA = false;
+      var CAJA_CLAVE = null; /* solo en memoria, nunca se guarda */
       var SESION_REAL = null;
       var PENDIENTE_CAMBIO = null;
       var ESTADO_BASE = null;
@@ -5287,7 +5316,7 @@ html,body{overflow-x:clip;max-width:100vw}
       
       /* Regla de Heuris (2026-12-19): cuando el administrador crea un
          usuario nuevo, su sección es totalmente nueva: nada de los datos
-         de Marygermis (ni del administrador ni de otros perfiles) se ve
+         de la empresa principal (ni del administrador ni de otros perfiles) se ve
          ahí. Espacio vacío total, solo su empresa por configurar. */
       function espacioNuevoVacio() {
         ["clientes","productos","facturas","gastos","movimientos","ordenes",
@@ -5329,7 +5358,7 @@ html,body{overflow-x:clip;max-width:100vw}
         guardarEspacio();
       }
       function guardarEspacio() {
-        if (!SESION || MODO_DEMO || SESION.rol === "solo-ver") return; /* demo y solo ver nunca guardan en el espacio real */
+        if (!SESION || MODO_DEMO || MODO_CAJA || SESION.rol === "solo-ver") return; /* demo, caja y solo ver nunca guardan en claro */
         try {
           var copia = {};
           Object.keys(S).forEach(function (k) { if (k !== "user") copia[k] = S[k]; });
@@ -5346,7 +5375,7 @@ html,body{overflow-x:clip;max-width:100vw}
          espacio real del perfil (guardarEspacio se bloquea) y al salir
          se recarga el espacio real tal como estaba. ----- */
       function entrarModoDemo() {
-        if (!SESION || MODO_DEMO) return;
+        if (!SESION || MODO_DEMO || MODO_CAJA) return;
         capturarBorradorFactura();
         guardarEspacio();
         SESION_REAL = SESION;
@@ -5371,6 +5400,116 @@ html,body{overflow-x:clip;max-width:100vw}
       if (btnDemo) btnDemo.addEventListener("click", entrarModoDemo);
       var btnSalirDemo = $("btn-salir-demo");
       if (btnSalirDemo) btnSalirDemo.addEventListener("click", salirModoDemo);
+
+      /* ----- Caja cifrada (pedido de Heuris, 2026-12-22): datos reales
+         en caja.json cifrados con AES-GCM + PBKDF2 (600.000 vueltas).
+         La clave nunca va en el repo ni se guarda; se descifra solo en
+         este navegador y nada queda en claro en el almacenamiento. ----- */
+      function bytesDeB64(b64) {
+        var bin = atob(b64), out = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+      function b64DeBytes(bytes) {
+        var bin = "";
+        bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+        return btoa(bin);
+      }
+      function claveCaja(clave, sal, iter, usos) {
+        return crypto.subtle.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveKey"])
+          .then(function (km) {
+            return crypto.subtle.deriveKey({ name: "PBKDF2", salt: sal, iterations: iter, hash: "SHA-256" },
+              km, { name: "AES-GCM", length: 256 }, false, usos);
+          });
+      }
+      function cargarDatosCaja(datos) {
+        resetEstado();
+        espacioNuevoVacio();
+        S.empresa = datos.empresa;
+        S.clientes = datos.clientes || [];
+        S.productos = datos.productos || [];
+        S.facturas = datos.facturas || [];
+        S.notas = datos.notas || [];
+        if (datos.seqEcf) S.seqEcf = datos.seqEcf;
+        S.seqNumero = datos.seqNumero || (S.facturas.length + 1);
+        S.seqCliente = datos.seqCliente || (S.clientes.length + 1);
+        initV18State();
+        var lines = $("lines"); if (lines) lines.innerHTML = "";
+        if (typeof addLineRow === "function") addLineRow();
+      }
+      function abrirCaja(clave, msgEl) {
+        function falla(texto) { if (msgEl) { msgEl.className = "msg bad"; msgEl.textContent = texto; } }
+        if (MODO_CAJA) { falla("Ya estás dentro de la caja."); return; }
+        if (!clave) { falla("Escribe la clave de la caja."); return; }
+        if (!(window.crypto && crypto.subtle && window.isSecureContext)) { falla("Este navegador no permite descifrar aquí. Abre la página por su enlace https."); return; }
+        if (msgEl) { msgEl.className = "msg"; msgEl.textContent = "Abriendo la caja…"; }
+        fetch("caja.json", { cache: "no-store" }).then(function (r) {
+          if (!r.ok) throw new Error("sin-caja");
+          return r.json();
+        }).then(function (caja) {
+          return claveCaja(clave, bytesDeB64(caja.salt), caja.iter || 600000, ["decrypt"]).then(function (key) {
+            return crypto.subtle.decrypt({ name: "AES-GCM", iv: bytesDeB64(caja.iv) }, key, bytesDeB64(caja.datos));
+          });
+        }).then(function (plano) {
+          var datos = JSON.parse(new TextDecoder().decode(plano));
+          if (SESION && !MODO_DEMO) { capturarBorradorFactura(); guardarEspacio(); SESION_REAL = SESION; }
+          else SESION_REAL = null;
+          MODO_DEMO = false;
+          var dbar = $("demo-bar"); if (dbar) dbar.classList.add("is-hidden");
+          MODO_CAJA = true;
+          CAJA_CLAVE = clave;
+          cargarDatosCaja(datos);
+          SESION = { id: "caja", nombre: datos.empresa.razon, usuario: "caja cifrada", rol: "admin" };
+          S.user = { id: "caja", nombre: datos.empresa.razon, usuario: "caja cifrada", correo: "", rol: "admin" };
+          var bar = $("caja-bar"); if (bar) bar.classList.remove("is-hidden");
+          enterApp();
+        }).catch(function () {
+          falla("Clave incorrecta o caja no disponible. No se mostró ningún dato.");
+        });
+      }
+      function salirCaja() {
+        if (!MODO_CAJA) return;
+        MODO_CAJA = false; CAJA_CLAVE = null;
+        var bar = $("caja-bar"); if (bar) bar.classList.add("is-hidden");
+        if (SESION_REAL) {
+          SESION = SESION_REAL; SESION_REAL = null;
+          cargarEspacio(SESION); enterApp(); showPage("config");
+        } else {
+          SESION = null; resetEstado(); S.user = null;
+          mostrarAcceso(); showView("auth");
+        }
+      }
+      function descargarCaja(msgEl) {
+        function falla(texto) { if (msgEl) { msgEl.className = "msg bad"; msgEl.textContent = texto; } }
+        if (!MODO_CAJA || !CAJA_CLAVE) { falla("Primero abre tu caja con tu clave; desde dentro descargas la caja actualizada."); return; }
+        var datos = { v: 1, generado: new Date().toISOString().slice(0, 10), empresa: S.empresa,
+          clientes: S.clientes, productos: S.productos, facturas: S.facturas, notas: S.notas,
+          seqEcf: S.seqEcf, seqNumero: S.seqNumero, seqCliente: S.seqCliente };
+        var sal = crypto.getRandomValues(new Uint8Array(16));
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        claveCaja(CAJA_CLAVE, sal, 600000, ["encrypt"]).then(function (key) {
+          return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key,
+            new TextEncoder().encode(JSON.stringify(datos)));
+        }).then(function (ct) {
+          var caja = { v: 1, alg: "AES-GCM", kdf: "PBKDF2-SHA256", iter: 600000,
+            salt: b64DeBytes(sal), iv: b64DeBytes(iv), datos: b64DeBytes(new Uint8Array(ct)) };
+          var blob = new Blob([JSON.stringify(caja)], { type: "application/json" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob); a.download = "caja.json";
+          document.body.appendChild(a); a.click(); a.remove();
+          if (msgEl) { msgEl.className = "msg good"; msgEl.textContent = "Caja actualizada descargada. Súbela a GitHub reemplazando caja.json."; }
+        }).catch(function () { falla("No se pudo cifrar la caja actualizada."); });
+      }
+      var btnAbrirCaja = $("btn-abrir-caja");
+      if (btnAbrirCaja) btnAbrirCaja.addEventListener("click", function () { abrirCaja($("caja-pass").value, $("caja-msg")); });
+      var btnAbrirCajaCfg = $("btn-abrir-caja-cfg");
+      if (btnAbrirCajaCfg) btnAbrirCajaCfg.addEventListener("click", function () { abrirCaja($("cfg-caja-pass").value, $("cfg-caja-msg")); });
+      var btnSalirCaja = $("btn-salir-caja");
+      if (btnSalirCaja) btnSalirCaja.addEventListener("click", salirCaja);
+      var btnDescargarCaja = $("btn-descargar-caja");
+      if (btnDescargarCaja) btnDescargarCaja.addEventListener("click", function () { descargarCaja($("cfg-caja-msg")); });
+      var btnDescargarCajaCfg = $("btn-descargar-caja-cfg");
+      if (btnDescargarCajaCfg) btnDescargarCajaCfg.addEventListener("click", function () { descargarCaja($("cfg-caja-msg")); });
       window.addEventListener("beforeunload", function () { capturarBorradorFactura(); guardarEspacio(); });
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden") { capturarBorradorFactura(); guardarEspacio(); }
@@ -5384,7 +5523,7 @@ html,body{overflow-x:clip;max-width:100vw}
         return (s.lineas || []).some(function (l) { return (l.descripcion || "").trim() || (l.codigo || "").trim() || l.precio > 0; });
       }
       function capturarBorradorFactura() {
-        if (!SESION || MODO_DEMO || restaurandoBorrador) return;
+        if (!SESION || MODO_DEMO || MODO_CAJA || restaurandoBorrador) return;
         var sec = document.querySelector('[data-page="nueva-factura"]');
         if (!sec || sec.classList.contains("is-hidden")) return;
         if (typeof snapshotForm !== "function") return;
@@ -5648,8 +5787,9 @@ html,body{overflow-x:clip;max-width:100vw}
       function logout() {
         capturarBorradorFactura();
         guardarEspacio();
-        MODO_DEMO = false; SESION_REAL = null;
+        MODO_DEMO = false; MODO_CAJA = false; CAJA_CLAVE = null; SESION_REAL = null;
         var dbar = $("demo-bar"); if (dbar) dbar.classList.add("is-hidden");
+        var cbar = $("caja-bar"); if (cbar) cbar.classList.add("is-hidden");
         if (SESION) auditar("Cierre de sesión", SESION.nombre + " (" + SESION.usuario + ")");
         SESION = null;
         resetEstado();
