@@ -2424,6 +2424,7 @@ html,body{overflow-x:clip;max-width:100vw}
                 <div class="trow grand" style="border-top:none;padding-top:0;"><span>Total</span><b id="t-total">RD$0.00</b></div>
               </div>
             </div>
+            <p class="msg" id="f-seq-aviso" style="color:#b45309;font-weight:600;"></p>
             <p class="msg" id="emit-msg"></p>
 
             <details class="inv-more">
@@ -3760,13 +3761,51 @@ html,body{overflow-x:clip;max-width:100vw}
                   </div>
                 </div>
                 <div class="card">
-                  <div class="card-head"><h3>Numeración de la empresa</h3></div>
+                  <div class="card-head"><h3>Secuencia de comprobantes (e-NCF)</h3><span class="sub">Desde dónde arranca cada tipo</span></div>
                   <div class="card-body">
+                    <p style="margin:0 0 6px;font-size:13px;color:var(--muted);">Al configurar la empresa, escribe por cada tipo el <b>próximo número a usar</b> según la secuencia autorizada por la DGII (empresa nueva: <b>1</b>), el rango autorizado hasta y su vencimiento. El número se propone sin consumirse: solo avanza cuando la factura se emite; si borras el borrador, sigue el mismo.</p>
                     <div class="kv-list">
                       <div class="kv-row"><span>Siguiente número de factura</span><b class="mono" id="cfg-next-num">000001</b></div>
                       <div class="kv-row"><span>Siguiente e-NCF E31</span><b class="mono" id="cfg-next-ecf">E310000000001</b></div>
                       <div class="kv-row"><span>Facturas emitidas (histórico)</span><b id="cfg-emitidas">0</b></div>
                     </div>
+                      <div style="border-top:1px solid var(--border,#e5e7eb);padding:10px 0;">
+                        <b>E31 · Crédito fiscal</b>
+                        <div class="field-grid" style="margin-top:8px;">
+                          <div class="field"><label for="cfg-seq-E31-prox">Próximo número a usar</label><input id="cfg-seq-E31-prox" type="number" min="1" step="1" inputmode="numeric" /></div>
+                          <div class="field"><label for="cfg-seq-E31-hasta">Rango autorizado hasta</label><input id="cfg-seq-E31-hasta" type="number" min="1" step="1" inputmode="numeric" placeholder="Sin límite cargado" /></div>
+                          <div class="field"><label for="cfg-seq-E31-vence">Fecha de vencimiento</label><input id="cfg-seq-E31-vence" type="date" /></div>
+                        </div>
+                      </div>
+                      <div style="border-top:1px solid var(--border,#e5e7eb);padding:10px 0;">
+                        <b>E32 · Consumo</b>
+                        <div class="field-grid" style="margin-top:8px;">
+                          <div class="field"><label for="cfg-seq-E32-prox">Próximo número a usar</label><input id="cfg-seq-E32-prox" type="number" min="1" step="1" inputmode="numeric" /></div>
+                          <div class="field"><label for="cfg-seq-E32-hasta">Rango autorizado hasta</label><input id="cfg-seq-E32-hasta" type="number" min="1" step="1" inputmode="numeric" placeholder="Sin límite cargado" /></div>
+                          <div class="field"><label for="cfg-seq-E32-vence">Fecha de vencimiento</label><input id="cfg-seq-E32-vence" type="date" /></div>
+                        </div>
+                      </div>
+                      <div style="border-top:1px solid var(--border,#e5e7eb);padding:10px 0;">
+                        <b>E33 · Nota de débito</b>
+                        <div class="field-grid" style="margin-top:8px;">
+                          <div class="field"><label for="cfg-seq-E33-prox">Próximo número a usar</label><input id="cfg-seq-E33-prox" type="number" min="1" step="1" inputmode="numeric" /></div>
+                          <div class="field"><label for="cfg-seq-E33-hasta">Rango autorizado hasta</label><input id="cfg-seq-E33-hasta" type="number" min="1" step="1" inputmode="numeric" placeholder="Sin límite cargado" /></div>
+                          <div class="field"><label for="cfg-seq-E33-vence">Fecha de vencimiento</label><input id="cfg-seq-E33-vence" type="date" /></div>
+                        </div>
+                      </div>
+                      <div style="border-top:1px solid var(--border,#e5e7eb);padding:10px 0;">
+                        <b>E34 · Nota de crédito</b>
+                        <div class="field-grid" style="margin-top:8px;">
+                          <div class="field"><label for="cfg-seq-E34-prox">Próximo número a usar</label><input id="cfg-seq-E34-prox" type="number" min="1" step="1" inputmode="numeric" /></div>
+                          <div class="field"><label for="cfg-seq-E34-hasta">Rango autorizado hasta</label><input id="cfg-seq-E34-hasta" type="number" min="1" step="1" inputmode="numeric" placeholder="Sin límite cargado" /></div>
+                          <div class="field"><label for="cfg-seq-E34-vence">Fecha de vencimiento</label><input id="cfg-seq-E34-vence" type="date" /></div>
+                        </div>
+                      </div>
+                    <div class="form-actions">
+                      <button class="btn primary" id="cfg-seq-save" type="button">Guardar secuencias</button>
+                    </div>
+                    <p class="msg" id="cfg-seq-msg"></p>
+                    <p class="msg" id="cfg-seq-aviso" style="color:#b45309;font-weight:600;"></p>
                   </div>
                 </div>
                 <div class="card">
@@ -4504,6 +4543,7 @@ html,body{overflow-x:clip;max-width:100vw}
         ovSearch: "",
         facturaOvSel: [],
         seqEcf: { E31: 1, E32: 1, E33: 1, E34: 1, E41: 1, E43: 1, E44: 1, E45: 1, E46: 1, E47: 1 },
+        seqRangos: { E31: { inicio: 1, hasta: "", vence: "" }, E32: { inicio: 1, hasta: "", vence: "" }, E33: { inicio: 1, hasta: "", vence: "" }, E34: { inicio: 1, hasta: "", vence: "" } },
         cliSearch: "",
         cliFilter: "all",
         seqCliente: 1,
@@ -4558,6 +4598,29 @@ html,body{overflow-x:clip;max-width:100vw}
       function padNum(n) { return String(n).padStart(6, "0"); }
       function encfStr(tipo, n) { return tipo + String(n).padStart(10, "0"); }
       function nextEcf(tipo) { return encfStr(tipo, S.seqEcf[tipo] || 1); }
+      function rangoSeq(tipo) {
+        if (!S.seqRangos) S.seqRangos = {};
+        if (!S.seqRangos[tipo]) S.seqRangos[tipo] = { inicio: 1, hasta: "", vence: "" };
+        return S.seqRangos[tipo];
+      }
+      function avisoSeq(tipo) {
+        var r = rangoSeq(tipo), prox = S.seqEcf[tipo] || 1, avisos = [];
+        if (r.hasta !== "" && r.hasta != null) {
+          var hasta = parseInt(r.hasta, 10);
+          if (!isNaN(hasta)) {
+            if (prox > hasta) avisos.push("⚠ Secuencia " + tipo + " agotada: el próximo número (" + prox + ") pasa del rango autorizado hasta " + hasta + ". Pide una nueva secuencia a la DGII y actualízala en Configuración.");
+            else if (hasta - prox + 1 <= 10) avisos.push("⚠ Quedan solo " + (hasta - prox + 1) + " comprobantes " + tipo + " del rango autorizado (hasta " + hasta + ").");
+          }
+        }
+        if (r.vence) {
+          var hoy = new Date(); hoy.setHours(0,0,0,0);
+          var v = new Date(r.vence + "T00:00:00");
+          var dias = Math.round((v - hoy) / 86400000);
+          if (dias < 0) avisos.push("⚠ La secuencia " + tipo + " venció el " + fmtFecha(r.vence) + ". Actualízala en Configuración con la nueva autorización de la DGII.");
+          else if (dias <= 30) avisos.push("⚠ La secuencia " + tipo + " vence el " + fmtFecha(r.vence) + " (en " + dias + (dias === 1 ? " día" : " días") + ").");
+        }
+        return avisos.join(" ");
+      }
 
       function lineValor(l) { return round2(l.cantidad * l.precio); }
       function lineItbis(l) { return round2(lineValor(l) * l.tasa); }
@@ -5431,6 +5494,7 @@ html,body{overflow-x:clip;max-width:100vw}
         S.facturas = datos.facturas || [];
         S.notas = datos.notas || [];
         if (datos.seqEcf) S.seqEcf = datos.seqEcf;
+        if (datos.seqRangos) S.seqRangos = datos.seqRangos;
         S.seqNumero = datos.seqNumero || (S.facturas.length + 1);
         S.seqCliente = datos.seqCliente || (S.clientes.length + 1);
         initV18State();
@@ -5484,7 +5548,7 @@ html,body{overflow-x:clip;max-width:100vw}
         if (!MODO_CAJA || !CAJA_CLAVE) { falla("Primero abre tu caja con tu clave; desde dentro descargas la caja actualizada."); return; }
         var datos = { v: 1, generado: new Date().toISOString().slice(0, 10), empresa: S.empresa,
           clientes: S.clientes, productos: S.productos, facturas: S.facturas, notas: S.notas,
-          seqEcf: S.seqEcf, seqNumero: S.seqNumero, seqCliente: S.seqCliente };
+          seqEcf: S.seqEcf, seqRangos: S.seqRangos, seqNumero: S.seqNumero, seqCliente: S.seqCliente };
         var sal = crypto.getRandomValues(new Uint8Array(16));
         var iv = crypto.getRandomValues(new Uint8Array(12));
         claveCaja(CAJA_CLAVE, sal, 600000, ["encrypt"]).then(function (key) {
@@ -6070,7 +6134,7 @@ html,body{overflow-x:clip;max-width:100vw}
           numero: numero, ncf: ncf, tipo: tipo, fecha: todayIso(), vendedor: "POS · Caja 1", estado: "EMITIDA",
           pagada: !esCredito, motivo: "", orden_no: "", terminos: esCredito ? "Crédito" : "Contado",
           fecha_vencimiento: todayIso(), cliente: { nombre: clienteNombre, rnc: clienteRnc, correo: correoCli, enviar_a: "" },
-          venceNcf: "2028-12-31", empresa: S.empresa ? JSON.parse(JSON.stringify(S.empresa)) : null, lineas: lines,
+          venceNcf: rangoSeq(tipo).vence || "2028-12-31", empresa: S.empresa ? JSON.parse(JSON.stringify(S.empresa)) : null, lineas: lines,
           origen: "POS", metodoPago: S.posPay, descuento: calc.descuento, recibido: recibido, cambio: cambioVal,
           pagos: esCredito ? [] : [{ id: 0, facturaNumero: numero, facturaNcf: ncf, cliente: clienteNombre, monto: 0, fecha: todayIso(), metodo: S.posPay, nota: "Cobro en POS" }]
         };
@@ -6273,6 +6337,7 @@ html,body{overflow-x:clip;max-width:100vw}
         var tipo = $("f-tipo").value;
         $("f-show-num").textContent = padNum(S.seqNumero);
         $("f-show-ecf").textContent = nextEcf(tipo);
+        var avSeq = $("f-seq-aviso"); if (avSeq) avSeq.textContent = avisoSeq(tipo);
         $("f-show-tipo").textContent = tipo + " · " + (TIPOS_ECF[tipo] || "");
         if (!$("f-fecha").value) $("f-fecha").value = todayIso();
         $("f-show-fecha").textContent = fmtFecha($("f-fecha").value);
@@ -7865,7 +7930,7 @@ html,body{overflow-x:clip;max-width:100vw}
           return '<div class="seq-card"><div class="sq-tipo">' + tipo + '</div>' +
             '<div class="sq-name">' + TIPOS_ECF[tipo] + '</div>' +
             '<div class="sq-next">Siguiente e-NCF</div><div class="sq-val">' + nextEcf(tipo) + '</div>' +
-            '<div class="sq-used">' + usadas + (usadas === 1 ? " emitido" : " emitidos") + " · Vence 31/12/2028</div></div>";
+            '<div class="sq-used">' + usadas + (usadas === 1 ? " emitido" : " emitidos") + (rangoSeq(tipo).vence ? " · Vence " + fmtFecha(rangoSeq(tipo).vence) : "") + (rangoSeq(tipo).hasta !== "" && rangoSeq(tipo).hasta != null ? " · Hasta " + rangoSeq(tipo).hasta : "") + '</div>' + (avisoSeq(tipo) ? '<div class="sq-used" style="color:#b45309;font-weight:600;">' + avisoSeq(tipo) + '</div>' : '') + '</div>';
         }).join("");
         var emp = S.empresa || {};
         if ($("dgii-empresa")) $("dgii-empresa").textContent = emp.razon || "—";
@@ -8105,6 +8170,12 @@ html,body{overflow-x:clip;max-width:100vw}
 
       /* ==================== CONFIGURACIÓN ==================== */
       function renderConfig() {
+        ["E31","E32","E33","E34"].forEach(function (t) {
+          var r0 = rangoSeq(t);
+          var px0 = $("cfg-seq-" + t + "-prox"); if (px0 && document.activeElement !== px0) px0.value = S.seqEcf[t] || 1;
+          var hs0 = $("cfg-seq-" + t + "-hasta"); if (hs0 && document.activeElement !== hs0) hs0.value = (r0.hasta === "" || r0.hasta == null) ? "" : r0.hasta;
+          var vn0 = $("cfg-seq-" + t + "-vence"); if (vn0 && document.activeElement !== vn0) vn0.value = r0.vence || "";
+        });
         if (!S.empresa) return;
         var e = S.empresa;
         $("cfg-razon").value = e.razon;
@@ -8121,6 +8192,14 @@ html,body{overflow-x:clip;max-width:100vw}
         $("cfg-next-num").textContent = padNum(S.seqNumero);
         $("cfg-next-ecf").textContent = nextEcf("E31");
         $("cfg-emitidas").textContent = S.facturas.length;
+        ["E31","E32","E33","E34"].forEach(function (t) {
+          var r = rangoSeq(t);
+          var px = $("cfg-seq-" + t + "-prox"); if (px) px.value = S.seqEcf[t] || 1;
+          var hs = $("cfg-seq-" + t + "-hasta"); if (hs) hs.value = (r.hasta === "" || r.hasta == null) ? "" : r.hasta;
+          var vn = $("cfg-seq-" + t + "-vence"); if (vn) vn.value = r.vence || "";
+        });
+        var avCfg = $("cfg-seq-aviso");
+        if (avCfg) avCfg.textContent = ["E31","E32","E33","E34"].map(avisoSeq).filter(Boolean).join(" ");
         $("cfg-msg").textContent = "";
         renderBackups();
         try { renderConfigNomina(); } catch (e) {}
@@ -8146,6 +8225,33 @@ html,body{overflow-x:clip;max-width:100vw}
         $("top-avatar").textContent = initials(S.empresa.comercial || S.empresa.razon);
         msg.className = "msg good";
         msg.textContent = "Datos de la empresa actualizados. Aplican a las facturas nuevas; las ya emitidas conservan su copia original.";
+      });
+
+      var btnSeqSave = $("cfg-seq-save");
+      if (btnSeqSave) btnSeqSave.addEventListener("click", function () {
+        var msg = $("cfg-seq-msg");
+        var nuevos = {};
+        for (var i = 0; i < 4; i++) {
+          var t = ["E31","E32","E33","E34"][i];
+          var prox = parseInt($("cfg-seq-" + t + "-prox").value, 10);
+          var hastaTxt = $("cfg-seq-" + t + "-hasta").value.trim();
+          var hasta = hastaTxt === "" ? "" : parseInt(hastaTxt, 10);
+          var vence = $("cfg-seq-" + t + "-vence").value || "";
+          if (isNaN(prox) || prox < 1) { msg.className = "msg bad"; msg.textContent = "El próximo número de " + t + " debe ser 1 o mayor."; return; }
+          if (hasta !== "" && (isNaN(hasta) || hasta < prox)) { msg.className = "msg bad"; msg.textContent = "El rango autorizado hasta de " + t + " no puede ser menor que el próximo número (" + prox + ")."; return; }
+          nuevos[t] = { prox: prox, hasta: hasta, vence: vence };
+        }
+        ["E31","E32","E33","E34"].forEach(function (t) {
+          S.seqEcf[t] = nuevos[t].prox;
+          var r = rangoSeq(t);
+          r.inicio = nuevos[t].prox; r.hasta = nuevos[t].hasta; r.vence = nuevos[t].vence;
+        });
+        guardarEspacio();
+        refreshSeqLabels();
+        if (typeof prepInvoiceForm === "function") prepInvoiceForm();
+        renderConfig();
+        msg.className = "msg good";
+        msg.textContent = "Secuencias guardadas. Próximo E31: " + nextEcf("E31") + " · E32: " + nextEcf("E32") + " · E33: " + nextEcf("E33") + " · E34: " + nextEcf("E34") + ". Sin emitir no se consume ningún número.";
       });
 
       /* ==================== RESPALDO / BACKUP ==================== */
@@ -11574,7 +11680,7 @@ html,body{overflow-x:clip;max-width:100vw}
           var usados = {};
           S.facturas.forEach(function (f) { if (f.tipo === inv.tipo) usados[parseInt(String(f.ncf).slice(3), 10)] = true; });
           (S.notas || []).forEach(function (n) { if (n.tipo === inv.tipo) usados[parseInt(String(n.ncf).slice(3), 10)] = true; });
-          var libre = 1; while (usados[libre]) libre++;
+          var libre = (rangoSeq(inv.tipo).inicio || 1); while (usados[libre]) libre++;
           S.seqEcf[inv.tipo] = libre;
           if (S.facturaSel === inv.numero) S.facturaSel = null;
           auditar("Factura borrada", "#" + padNum(inv.numero) + " " + inv.ncf + " · no emitida a DGII · número liberado");
