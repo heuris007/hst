@@ -1,6 +1,6 @@
-# HST · Sistema de Facturación (versión web, demostración)
+# HTS System (versión web, demostración)
 
-Versión web pública de HST para probar el programa en el navegador:
+Versión web pública de HTS System para probar el programa en el navegador:
 **https://heuris007.github.io/hst/**
 
 ## Cómo entrar
