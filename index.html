@@ -1967,6 +1967,7 @@ html,body{overflow-x:clip;max-width:100vw}
         <main class="app-main">
 
           <div class="solo-ver-bar is-hidden" id="solo-ver-bar">Estás en modo <b>solo ver</b>: puedes revisar todo, pero no se guardan cambios en tu espacio.</div>
+          <div class="solo-ver-bar is-hidden" id="demo-bar" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;"><span><b>DEMO</b> — datos de ejemplo, no es tu empresa real. Nada de lo que hagas aquí toca tu espacio ni se emite a la DGII.</span><button class="btn" type="button" id="btn-salir-demo">Salir del demo</button></div>
 
           <!-- ========== PÁGINA: PANEL ========== -->
           <section class="page" data-page="panel">
@@ -3724,6 +3725,14 @@ html,body{overflow-x:clip;max-width:100vw}
                   </div>
                 </div>
                 <div class="card">
+                  <div class="card-head"><h3>Modo demo</h3><span class="sub">Para enseñar el sistema</span></div>
+                  <div class="card-body">
+                    <p style="margin:0 0 14px;font-size:13px;color:var(--muted);">Entra a un espacio de ejemplo con datos ficticios, marcado <b>DEMO</b>. Tu empresa real no se toca y nada se emite a la DGII. Al salir vuelves a tu espacio tal como estaba.</p>
+                    <button class="btn primary" id="btn-modo-demo" type="button">Entrar en modo demo</button>
+                    <p class="msg" id="demo-msg"></p>
+                  </div>
+                </div>
+                <div class="card">
                   <div class="card-head"><h3>Numeración de la empresa</h3></div>
                   <div class="card-body">
                     <div class="kv-list">
@@ -5073,6 +5082,8 @@ html,body{overflow-x:clip;max-width:100vw}
       var AUTH_KEY = "hst.perfiles.v1";
       var ESPACIO_PREFIX = "hst.espacio.v1.";
       var SESION = null;
+      var MODO_DEMO = false;
+      var SESION_REAL = null;
       var PENDIENTE_CAMBIO = null;
       var ESTADO_BASE = null;
       var ultimoGuardado = "";
@@ -5318,7 +5329,7 @@ html,body{overflow-x:clip;max-width:100vw}
         guardarEspacio();
       }
       function guardarEspacio() {
-        if (!SESION || SESION.rol === "solo-ver") return; /* solo ver nunca guarda */
+        if (!SESION || MODO_DEMO || SESION.rol === "solo-ver") return; /* demo y solo ver nunca guardan en el espacio real */
         try {
           var copia = {};
           Object.keys(S).forEach(function (k) { if (k !== "user") copia[k] = S[k]; });
@@ -5329,6 +5340,37 @@ html,body{overflow-x:clip;max-width:100vw}
         } catch (e) {}
       }
       window.setInterval(guardarEspacio, 4000);
+
+      /* ----- Modo demo (pedido de Heuris, 2026-12-22): espacio de
+         ejemplo marcado DEMO en este navegador. No guarda nada en el
+         espacio real del perfil (guardarEspacio se bloquea) y al salir
+         se recarga el espacio real tal como estaba. ----- */
+      function entrarModoDemo() {
+        if (!SESION || MODO_DEMO) return;
+        capturarBorradorFactura();
+        guardarEspacio();
+        SESION_REAL = SESION;
+        MODO_DEMO = true;
+        resetEstado();
+        sembrarDemo();
+        S.user = { id: "demo", nombre: "Modo demo", usuario: "demo", correo: "demo", rol: SESION_REAL.rol };
+        var bar = $("demo-bar"); if (bar) bar.classList.remove("is-hidden");
+        auditar("Modo demo", "Entrada al espacio de ejemplo");
+        enterApp();
+      }
+      function salirModoDemo() {
+        if (!MODO_DEMO) return;
+        MODO_DEMO = false;
+        var bar = $("demo-bar"); if (bar) bar.classList.add("is-hidden");
+        SESION = SESION_REAL;
+        SESION_REAL = null;
+        auditar("Modo demo", "Salida, de vuelta al espacio real");
+        if (SESION) { cargarEspacio(SESION); enterApp(); showPage("config"); }
+      }
+      var btnDemo = $("btn-modo-demo");
+      if (btnDemo) btnDemo.addEventListener("click", entrarModoDemo);
+      var btnSalirDemo = $("btn-salir-demo");
+      if (btnSalirDemo) btnSalirDemo.addEventListener("click", salirModoDemo);
       window.addEventListener("beforeunload", function () { capturarBorradorFactura(); guardarEspacio(); });
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden") { capturarBorradorFactura(); guardarEspacio(); }
@@ -5342,7 +5384,7 @@ html,body{overflow-x:clip;max-width:100vw}
         return (s.lineas || []).some(function (l) { return (l.descripcion || "").trim() || (l.codigo || "").trim() || l.precio > 0; });
       }
       function capturarBorradorFactura() {
-        if (!SESION || restaurandoBorrador) return;
+        if (!SESION || MODO_DEMO || restaurandoBorrador) return;
         var sec = document.querySelector('[data-page="nueva-factura"]');
         if (!sec || sec.classList.contains("is-hidden")) return;
         if (typeof snapshotForm !== "function") return;
@@ -5606,6 +5648,8 @@ html,body{overflow-x:clip;max-width:100vw}
       function logout() {
         capturarBorradorFactura();
         guardarEspacio();
+        MODO_DEMO = false; SESION_REAL = null;
+        var dbar = $("demo-bar"); if (dbar) dbar.classList.add("is-hidden");
         if (SESION) auditar("Cierre de sesión", SESION.nombre + " (" + SESION.usuario + ")");
         SESION = null;
         resetEstado();
