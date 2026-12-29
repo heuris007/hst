@@ -1,6 +1,6 @@
-# HTS System (versión web, demostración)
+# HST Systems (versión web, demostración)
 
-Versión web pública de HTS System para probar el programa en el navegador:
+Versión web pública de HST Systems para probar el programa en el navegador:
 **https://heuris007.github.io/hst/**
 
 ## Cómo entrar
@@ -44,3 +44,10 @@ Versión web pública de HTS System para probar el programa en el navegador:
   reemplazando `caja.json`. Los cambios hechos dentro de la caja no se
   guardan solos: si sales sin descargar y subir, la caja sigue como estaba.
 - El modo demo sigue separado, con datos de ejemplo.
+
+## HST Systems (mejora máxima, 2026-12-28)
+
+- Inicio con siguiente paso y dinero grande; semáforo pre-emisión en Nueva factura.
+- Centro de cobros con promesas, buscador universal Ctrl+K, cierre mensual DGII guiado.
+- Respaldo verificable SHA-256, roles/auditoría e inventario mínimo por sucursal.
+- La caja cifrada sigue intacta y solo se abre con su clave.
